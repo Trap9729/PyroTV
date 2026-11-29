@@ -47,7 +47,7 @@ A kiosk appliance for a fireworks shop. Staff or customers tap a firework on a t
 ## Catalogue (built in, owner supplies it later)
 I define the format and the owner fills it in.
 
-- `catalogue.json` with manufacturers, each containing categories and pieces. Each piece has an exact `name`, `category` and optional extra fields.
+- `catalogue.json` with manufacturers, each containing categories and pieces. Each piece has an exact `name`, `category` and optional `video` / `image` fields naming its files (relative to `videos/` / `images/`, sub-folders allowed); if omitted or not found, files are matched by `name`.
 - Videos are stored as `videos/<name>.mp4`, where the filename equals the exact name in the catalogue.
 - Images: `images/<name>.jpg`, named the same way as the videos.
 - Pieces missing a video file are hidden automatically and listed in a Settings diagnostics view, which is useful for catching typos.
@@ -92,6 +92,6 @@ Add `total_mem=1024` to `/boot/firmware/config.txt` and reboot; `free -m` should
 Visual design (dark, firework-themed, large touch targets), exact grid sizing, transcode settings, image placeholder fallbacks, systemd and install scripts, and a one-command installer or SD image build.
 
 ## Decisions confirmed by the owner
-- **Images:** each catalogue piece comes with a still image of the packaging, stored as `images/<name>.jpg` (or `.png`). Custom pieces upload their own image. The app generates resized thumbnails once, so the grid stays fast on the Pi.
+- **Images:** each catalogue piece comes with a still image of the packaging, stored as `images/<name>.jpg` (or `.png` / `.webp`). Custom pieces upload their own image. The app generates resized thumbnails once, so the grid stays fast on the Pi.
 - **Video format:** 1080p30, exported from CapCut on Windows (H.264 MP4). This is hardware-decodable on the Pi 4 as is. Only custom uploads in other formats get transcoded.
 - **Hotspot:** off by default, switched on from Settings, with an optional auto-off timer.

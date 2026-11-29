@@ -194,4 +194,71 @@ def test_malformed_structure_rejected(tmp_path, dirs):
     with pytest.raises(CatalogueError):
         load_catalogue(write_cat(tmp_path, [1, 2]), *dirs)
     with pytest.raises(CatalogueError):
-        load_catalogue(write_cat(tmp_path, cat_data(pieces=[{"name": "X"}])), *dirs)
+        load_catalogue(write_cat(tmp_path, cat_data(pieces=[{"category": "Tårtor"}])), *dirs)
+
+
+def test_webp_accepted_lowest_preference(tmp_path, dirs):
+    v, i = dirs
+    (v / "Åska 49.mp4").write_bytes(b"x")
+    (i / "Åska 49.webp").write_bytes(b"x")
+    cat = load_catalogue(write_cat(tmp_path, cat_data()), v, i)
+    assert cat.pieces[0].image.suffix == ".webp"
+    (i / "Åska 49.png").write_bytes(b"x")
+    cat = load_catalogue(write_cat(tmp_path, cat_data()), v, i)
+    assert cat.pieces[0].image.suffix == ".png"
+
+
+def test_explicit_video_and_image_files(tmp_path, dirs):
+    v, i = dirs
+    (v / "1823 Alien Fountain.mp4").write_bytes(b"x")
+    (i / "FM_ALIEN FOUNTAIN.webp").write_bytes(b"x")
+    data = cat_data(
+        pieces=[
+            {
+                "name": "Åska 49",
+                "category": "Tårtor",
+                "video": "1823 alien fountain.mp4",
+                "image": "fm_alien fountain.webp",
+            }
+        ]
+    )
+    cat = load_catalogue(write_cat(tmp_path, data), v, i)
+    assert cat.missing == []
+    assert cat.pieces[0].video.name == "1823 Alien Fountain.mp4"
+    assert cat.pieces[0].image.name == "FM_ALIEN FOUNTAIN.webp"
+
+
+def test_explicit_image_in_subfolder(tmp_path, dirs):
+    v, i = dirs
+    (v / "Åska 49.mp4").write_bytes(b"x")
+    (i / "ÖVRIGA").mkdir()
+    (i / "ÖVRIGA" / "V_VIEW.jpg").write_bytes(b"x")
+    data = cat_data(pieces=[{"name": "Åska 49", "category": "Tårtor", "image": "ÖVRIGA/V_VIEW.jpg"}])
+    cat = load_catalogue(write_cat(tmp_path, data), v, i)
+    assert cat.pieces[0].image.name == "V_VIEW.jpg"
+
+
+def test_explicit_file_falls_back_to_name_and_blocks_traversal(tmp_path, dirs):
+    v, i = dirs
+    (v / "Åska 49.mp4").write_bytes(b"x")
+    (tmp_path / "secret.png").write_bytes(b"x")
+    data = cat_data(
+        pieces=[{"name": "Åska 49", "category": "Tårtor", "video": "nope.mp4", "image": "../secret.png"}]
+    )
+    cat = load_catalogue(write_cat(tmp_path, data), v, i)
+    assert cat.pieces[0].video.name == "Åska 49.mp4"
+    assert cat.pieces[0].image is None
+
+
+def test_invalid_file_field_rejected(tmp_path, dirs):
+    data = cat_data(pieces=[{"name": "X", "category": "Tårtor", "image": 5}])
+    with pytest.raises(CatalogueError):
+        load_catalogue(write_cat(tmp_path, data), *dirs)
+
+
+def test_category_is_optional(tmp_path, dirs):
+    v, i = dirs
+    (v / "X.mp4").write_bytes(b"x")
+    data = {"version": 1, "manufacturers": [{"id": "m", "name": "M", "pieces": [{"name": "X"}]}]}
+    cat = load_catalogue(write_cat(tmp_path, data), v, i)
+    assert cat.pieces[0].category == ""

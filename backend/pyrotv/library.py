@@ -121,7 +121,7 @@ class Library:
         return out
 
     def categories(self) -> list[str]:
-        return sorted({v.category for v in self.list()}, key=sv_sort_key)
+        return sorted({v.category for v in self.list() if v.category}, key=sv_sort_key)
 
     def get(self, key: str) -> Piece | None:
         for p in self._all_pieces():
@@ -136,7 +136,7 @@ class Library:
             extra.setdefault(p.manufacturer_id, set()).add(p.category)
         result: list[Manufacturer] = []
         for m in self._catalogue.manufacturers:
-            new = sorted(extra.get(m.id, set()) - set(m.categories), key=sv_sort_key)
+            new = sorted(extra.get(m.id, set()) - set(m.categories) - {""}, key=sv_sort_key)
             result.append(replace(m, categories=m.categories + tuple(new)) if new else m)
         result.extend(custom_mans)
         return result

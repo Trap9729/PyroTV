@@ -9,7 +9,7 @@ CATALOGUE_VERSION = 1
 CUSTOM_ID_PREFIX = "c-"  # reserved for user-added manufacturers
 
 _VIDEO_EXTS = (".mp4",)
-_IMAGE_EXTS = (".jpg", ".jpeg", ".png")  # in order of preference
+_IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")  # in order of preference
 
 
 class CatalogueError(Exception):
@@ -72,6 +72,44 @@ def _index(directory: Path, exts: tuple[str, ...]) -> dict[str, Path]:
     return {k: v[1] for k, v in best.items()}
 
 
+def _resolve_file(directory: Path, rel: str, exts: tuple[str, ...]) -> Path | None:
+    """Find an explicitly named file under `directory`.
+
+    `rel` may include sub-folders (e.g. "ÖVRIGA/x.png"). Each component is
+    matched case- and normalisation-insensitively. Never leaves `directory`.
+    """
+    if not directory.is_dir():
+        return None
+    parts = [x for x in _nfc(rel).replace("\\", "/").split("/") if x]
+    if not parts or any(x in (".", "..") for x in parts):
+        return None
+    cur = directory
+    for n, part in enumerate(parts):
+        want = _fold(part)
+        try:
+            entries = sorted(cur.iterdir())
+        except OSError:
+            return None
+        last = n == len(parts) - 1
+        hit = next(
+            (e for e in entries if _fold(e.name) == want and (e.is_file() if last else e.is_dir())),
+            None,
+        )
+        if hit is None:
+            return None
+        cur = hit
+    return cur if cur.suffix.lower() in exts else None
+
+
+def _opt_str(obj: dict, field: str, ctx: str) -> str | None:
+    v = obj.get(field)
+    if v is None:
+        return None
+    if not isinstance(v, str) or not v.strip():
+        raise CatalogueError(f"{ctx}: invalid '{field}'")
+    return v
+
+
 def _str(obj: object, field: str, ctx: str) -> str:
     if not isinstance(obj, dict) or not isinstance(obj.get(field), str) or not obj[field].strip():
         raise CatalogueError(f"{ctx}: missing or invalid '{field}'")
@@ -109,7 +147,7 @@ def load_catalogue(catalogue_path: Path, videos_dir: Path, images_dir: Path) -> 
             raise CatalogueError(f"duplicate manufacturer id {mid!r}")
         seen_ids.add(mid)
         mname = _str(m, "name", f"manufacturer {mid}")
-        cats = m.get("categories")
+        cats = m.get("categories", [])
         if not isinstance(cats, list) or not all(isinstance(c, str) for c in cats):
             raise CatalogueError(f"manufacturer {mid}: 'categories' must be a list of strings")
         raw_pieces = m.get("pieces")
@@ -120,8 +158,8 @@ def load_catalogue(catalogue_path: Path, videos_dir: Path, images_dir: Path) -> 
         seen_names: set[str] = set()
         for rp in raw_pieces:
             name = _nfc(_str(rp, "name", f"manufacturer {mid} piece"))
-            category = _str(rp, "category", f"piece {name!r}")
-            if category not in cats:
+            category = _opt_str(rp, "category", f"piece {name!r}") or ""
+            if category and category not in cats:
                 raise CatalogueError(
                     f"piece {name!r}: category {category!r} not in manufacturer {mid} categories"
                 )
@@ -129,10 +167,14 @@ def load_catalogue(catalogue_path: Path, videos_dir: Path, images_dir: Path) -> 
             if folded in seen_names:
                 raise CatalogueError(f"duplicate piece name {name!r} in manufacturer {mid}")
             seen_names.add(folded)
-            video = videos.get(folded)
+            video_file = _opt_str(rp, "video", f"piece {name!r}")
+            image_file = _opt_str(rp, "image", f"piece {name!r}")
+            video = _resolve_file(videos_dir, video_file, _VIDEO_EXTS) if video_file else None
+            video = video or videos.get(folded)
             if video is None:
                 missing.append(name)
                 continue
+            image = _resolve_file(images_dir, image_file, _IMAGE_EXTS) if image_file else None
             pieces.append(
                 Piece(
                     key=make_key(mid, name),
@@ -140,7 +182,7 @@ def load_catalogue(catalogue_path: Path, videos_dir: Path, images_dir: Path) -> 
                     manufacturer_id=mid,
                     category=category,
                     video=video,
-                    image=images.get(folded),
+                    image=image or images.get(folded),
                 )
             )
     return Catalogue(manufacturers, pieces, missing)
