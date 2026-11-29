@@ -1481,6 +1481,210 @@
           "video": "F_WITAJ.mp4"
         }
       ]
+    },
+    {
+      "id": "star",
+      "name": "Star Fireworks / Pyroshine",
+      "pieces": [
+        {
+          "name": "Rings of Fire",
+          "image": "SF_RINGSOFFIRE.png",
+          "video": "SF_RINGS_OF_FIRE.mp4"
+        }
+      ]
+    },
+    {
+      "id": "riakeo",
+      "name": "Riakeo",
+      "pieces": [
+        {
+          "name": "Dragon Wall",
+          "image": "R_DRAGON WALL.webp",
+          "video": "RIAKEO ｜ Dragon Wall - 30mm - Compound - Fyrverkerier.mp4"
+        },
+        {
+          "name": "Exodus",
+          "image": "R_EXODUS.png",
+          "video": "RIAKEO ｜ Exodus - 20⧸25mm - Compound - Fyrverkerier.mp4"
+        },
+        {
+          "name": "Massive",
+          "image": "R_MASSIVE.webp",
+          "video": "RIAKEO ｜ Massive - 30mm - Compound - Fyrverkerier.mp4"
+        },
+        {
+          "name": "Pyro Addict 1",
+          "image": "R_PYRO ADDICT1.png",
+          "video": "RIAKEO ｜ Pyro Addict 1 - 30mm - Bombtårta - Fyrverkerier.mp4"
+        },
+        {
+          "name": "Pyro Addict 2",
+          "image": "R_PYRO ADDICT 2.webp",
+          "video": "RIAKEO ｜ Pyro Addict 2 - 25⧸30mm - Bombtårta - Fyrverkerier.mp4"
+        },
+        {
+          "name": "Shaolin 2",
+          "image": "R_SHALOIN2.webp",
+          "video": "RIAKEO ｜ Shaolin 2 - 208 skott, 20⧸30mm - Compound - Fyrverkerier.mp4"
+        },
+        {
+          "name": "Shaolin 4",
+          "image": "R_SHAOLIN4.webp",
+          "video": "RIAKEO ｜ Shaolin 4 - 30mm - Compound - Fyrverkerier.mp4"
+        },
+        {
+          "name": "Spider King",
+          "image": "R_SPIDER KING.webp",
+          "video": "RIAKEO ｜ Spider King - 30mm - Bombtårta - Fyrverkerier.mp4"
+        },
+        {
+          "name": "Thunderbolt 3",
+          "image": "R_THUNDERBOLT 3.png",
+          "video": "RIAKEO ｜ Thunderbolt 3 - 25mm - Bombtårta - Fyrverkerier.mp4"
+        },
+        {
+          "name": "Toxic",
+          "image": "R_TOXIC.png",
+          "video": "RIAKEO ｜ Toxic - 30mm - Bombtårta - Fyrverkerier.mp4"
+        },
+        {
+          "name": "Vanquish",
+          "image": "R_VANQUISH.png",
+          "video": "RIAKEO ｜ Vanquish - 152 skott, 30mm - Compound - Fyrverkerier.mp4"
+        },
+        {
+          "name": "Weapon X",
+          "image": "R_WEAPON X.png",
+          "video": "RIAKEO ｜ Weapon X - 25⧸30mm - Compound - Fyrverkerier.mp4"
+        }
+      ]
+    },
+    {
+      "id": "klasek",
+      "name": "Klasek",
+      "pieces": [
+        {
+          "name": "Air show",
+          "image": "K_AIRSHOW.webp",
+          "video": "CF4920A Air show ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Best price 19/30mm",
+          "image": "K_BEST PRICE 19.webp",
+          "video": "C193BP - Best price 19⧸30mm ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Best price 64/20",
+          "image": "K_BEST PRICE.webp",
+          "video": "C6420BPW Best price Wild fire 64⧸20mm ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Best price New identity",
+          "image": "K_NEW IDENTITY 49.webp",
+          "video": "C4920NID New identity series 49 ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Best Price RED 25",
+          "image": "K_BEST PRICE 25.png",
+          "video": "C2520BP - Best price 25⧸20mm ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Big One",
+          "image": "K_BIG ONE.webp",
+          "video": "C503BI Big one ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Brocade War",
+          "image": "K_BROCADE WAR.webp",
+          "video": "CF4925B Brocade war 49sh(fan) ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Dracco",
+          "image": "K_DRACCO.webp",
+          "video": "CF2525D Dracco ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Goldman",
+          "image": "K_GOLDMAN.webp",
+          "video": "CF4920G Goldman ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Klasek Happy Birthday",
+          "image": "K_HAPPY BIRTHDAY.webp",
+          "video": "Happy Birthday! C4925VS - Klasek ｜ ULTRASFACTORY.COM.mp4"
+        },
+        {
+          "name": "Klasek No Sound Fireworks",
+          "image": "K_NO SOUND.jpg",
+          "video": "C4925NO14 No sound Fireworks ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Klasek Red Glittering Willow",
+          "image": "K_RED GLITTERING WILLOW.jpg",
+          "video": "C493RG Red glittering wilow ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Klasek Signature range 25",
+          "image": "K_SIGNATURE RANGE 25.jpg",
+          "video": "C2525SIG Signature range 25ran⧸25mm ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Klasek Signature Range 50",
+          "image": "K_SIGNATURE RANGE 50.jpg",
+          "video": "C503SIGA Signature range 50sh A ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Mosquito",
+          "image": "K_MOSQUITO.webp",
+          "video": "C1620M Mosquito ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Mr.Boom",
+          "image": "K_MR BOOM.webp",
+          "video": "C13020M Mr Boom 130sh⧸20mm.mp4"
+        },
+        {
+          "name": "Pleskon",
+          "image": "K_PLESKON.webp",
+          "video": "C363PL Pleskoň ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Pyrotechnology",
+          "image": "K_PYOTECHNOLOGY.webp",
+          "video": "C68XMPT Pyrotechnology 2020 68sh ｜ Klasek pyrotechnics.mp4"
+        },
+        {
+          "name": "Super fast gun",
+          "image": "K_SUPER FAST-GUN.webp",
+          "video": "CF4925S Super fast gun ｜ Klasek pyrotechnics.mp4"
+        }
+      ]
+    },
+    {
+      "id": "jorge",
+      "name": "Jorge",
+      "pieces": [
+        {
+          "name": "Big Bang MARS",
+          "image": "J_BIG BANG MARS.png",
+          "video": "JW07 - MARS - Fajerwerki JORGE! 4K.mp4"
+        },
+        {
+          "name": "Don`t Worry Be Happy",
+          "image": "J_JW20.png",
+          "video": "JW20 - DON'T WORRY BE HAPPY - FAJERWERKI JORGE! FIREWORKS! 4K.mp4"
+        },
+        {
+          "name": "Macro cosmos 3",
+          "image": "J_MARCO COSMOS.webp",
+          "video": "MACROCOSMOS III SM2126 Jorge.mp4"
+        },
+        {
+          "name": "Space Line",
+          "image": "J_SPACE LINE.jpg",
+          "video": "JW817 - SPACE LINE I - Fajerwerki Jorge!.mp4"
+        }
+      ]
     }
   ]
 }
