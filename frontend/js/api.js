@@ -99,6 +99,12 @@ export const setLogo = (source) => api("POST", "/api/logo", source); // {upload_
 export const deleteLogo = () => api("DELETE", "/api/logo");
 export const logoUrl = (version) => `/api/logo?v=${enc(version)}`;
 
+// USB import
+export const importScan = () => api("POST", "/api/import/scan");
+export const importStart = () => api("POST", "/api/import/start");
+export const getImport = () => api("GET", "/api/import");
+export const importCancel = () => api("POST", "/api/import/cancel");
+
 // operations
 export const getStorage = () => api("GET", "/api/storage");
 export const getHotspot = () => api("GET", "/api/hotspot");
