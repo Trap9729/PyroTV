@@ -721,6 +721,7 @@ def create_app(
                 log.info("boot cleanup removed %d stale file(s)", removed)
             library = Library(cfg, catalogue, store)
             cleanup_parts(cfg)
+            loop = asyncio.get_running_loop()
 
             def reload_catalogue() -> None:
                 try:
@@ -730,6 +731,7 @@ def create_app(
                     return
                 library.set_catalogue(fresh)
                 app.state.catalogue, app.state.catalogue_error = fresh, None
+                loop.call_soon_threadsafe(app.state.bus.publish, {"type": "library"})
 
             importer = ImportJob(cfg, reload_catalogue)
             uploads = UploadManager(cfg)

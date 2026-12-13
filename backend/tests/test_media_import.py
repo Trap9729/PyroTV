@@ -201,3 +201,18 @@ def test_api_without_stick_and_stale_parts(make_client, cfg, tmp_path):
             assert r.status_code == 409 and r.json() == {"detail": "no_usb"}
         assert c.post("/api/import/cancel").status_code == 204
         assert c.get("/api/import").json()["state"] == "idle"
+
+
+def test_finished_import_tells_open_screens(make_client, cfg, stick):
+    put(stick / "Blixt.mp4", b"new")
+    with make_client() as c:
+        c.app_state.usb_root = stick.parent
+        c.app_state.usb_is_mount = lambda p: True
+        q = c.app_state.bus.subscribe()
+        c.post("/api/import/start")
+        deadline = time.monotonic() + 5
+        while c.get("/api/import").json()["state"] == "running":
+            assert time.monotonic() < deadline
+            time.sleep(0.01)
+        c.get("/api/state")
+        assert q.get_nowait() == {"type": "library"}

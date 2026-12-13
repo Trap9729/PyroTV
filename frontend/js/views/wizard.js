@@ -2,6 +2,7 @@
 // shop -> manufacturers -> pieces:<id>... -> custom -> finish.
 // All API-provided text goes in via textContent; the only markup parsed is the
 // backend-generated QR SVG (DOMParser + importNode).
+import { createImportPanel } from "./import-panel.js";
 import {
   getManufacturers,
   putSettings,
@@ -22,6 +23,7 @@ import {
   mergeManufacturerList,
   runLimited,
   SHOP_NAME_MAX,
+  mergeTicks,
 } from "./wizard-logic.js";
 
 export { wizardSteps };
@@ -33,6 +35,8 @@ export function renderWizard(root, ctx) {
   let token = 0; // bumped on every step render; async work checks it
   let busy = false;
   let hotCard = null;
+  let importPanel = null;
+  let importing = false;
 
   const S = {
     loaded: false,
@@ -90,7 +94,8 @@ export function renderWizard(root, ctx) {
     backBtn.disabled = busy || idx === 0;
     nextBtn.hidden = last;
     nextBtn.textContent = busy && savingLabel ? savingLabel : t("wizard.next");
-    nextBtn.disabled = busy || !S.loaded || !canAdvance(S.stepId, stepState());
+    const waiting = importing && S.stepId === "manufacturers"; // pieces are still arriving
+    nextBtn.disabled = busy || waiting || !S.loaded || !canAdvance(S.stepId, stepState());
   }
 
   function title(text, hint) {
@@ -139,20 +144,21 @@ export function renderWizard(root, ctx) {
   // phone meanwhile) come in selected; the user's existing choices are kept;
   // manufacturers gone from the server are dropped. Returns true on any change.
   function adoptManufacturers(server) {
-    const { mfrs, added, removed } = mergeManufacturerList(S.mfrs, server);
-    S.mfrs = mfrs;
+    const { added, removed } = mergeManufacturerList(S.mfrs, server);
+    const grown = server.some((m) => {
+      const old = mfrById(m.id);
+      return old && old.pieces.length !== m.pieces.length;
+    });
+    S.ticks = mergeTicks(S.mfrs, server, S.ticks);
+    S.mfrs = server;
+    for (const m of server) S.backend.set(m.id, new Set(m.pieces.filter((p) => p.enabled).map((p) => p.key)));
     for (const m of removed) {
       S.selected.delete(m.id);
       S.backend.delete(m.id);
       S.ticks.delete(m.id);
     }
-    for (const m of added) {
-      const on = new Set(m.pieces.filter((p) => p.enabled).map((p) => p.key));
-      S.selected.add(m.id);
-      S.backend.set(m.id, on);
-      S.ticks.set(m.id, new Set(on));
-    }
-    return added.length > 0 || removed.length > 0;
+    for (const m of added) S.selected.add(m.id);
+    return grown || added.length > 0 || removed.length > 0;
   }
 
   async function refreshManufacturers() {
@@ -249,7 +255,15 @@ export function renderWizard(root, ctx) {
       cards.set(m.id, c);
       grid.append(c);
     }
-    wrap.append(tools, grid);
+    // One panel for the whole wizard, so its result stays when the list is redrawn.
+    importPanel ??= createImportPanel({
+      onImported: refreshManufacturers,
+      onRunning: (on) => {
+        importing = on;
+        updateNav();
+      },
+    });
+    wrap.append(tools, grid, importPanel.node);
     body.replaceChildren(wrap);
     sync();
   }
@@ -484,6 +498,7 @@ export function renderWizard(root, ctx) {
   return () => {
     alive = false;
     token++;
+    importPanel?.cleanup();
     hotCard?.destroy();
   };
 }

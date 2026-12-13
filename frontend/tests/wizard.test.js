@@ -10,6 +10,7 @@ import {
   runLimited,
   mergeEnabled,
   mergeManufacturerList,
+  mergeTicks,
   OTHER_CATEGORY,
 } from "../js/views/wizard-logic.js";
 
@@ -116,4 +117,15 @@ test("runLimited runs every item, never exceeds the limit and counts failures", 
   assert.equal(peak, 3);
   assert.deepEqual(seen.sort(), [1, 2, 3, 4, 5, 6, 7]);
   assert.equal(await runLimited([], 4, async () => {}), 0);
+});
+
+test("mergeTicks keeps the user's choices and ticks pieces that have appeared", () => {
+  const old = [{ id: "a", pieces: [{ key: "a:1" }, { key: "a:2" }] }, { id: "b", pieces: [] }];
+  const server = [
+    { id: "a", pieces: [{ key: "a:1", enabled: true }, { key: "a:2", enabled: true }, { key: "a:3", enabled: true }] },
+    { id: "b", pieces: [{ key: "b:1", enabled: true }, { key: "b:2", enabled: false }] },
+  ];
+  const ticks = mergeTicks(old, server, new Map([["a", new Set(["a:2"])], ["b", new Set()]]));
+  assert.deepEqual([...ticks.get("a")], ["a:2", "a:3"]);
+  assert.deepEqual([...ticks.get("b")], ["b:1"]);
 });

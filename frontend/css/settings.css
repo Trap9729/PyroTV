@@ -340,3 +340,7 @@
 .logo-files:empty { display: none; }
 .logo-file { justify-content: flex-start; overflow-wrap: anywhere; }
 .logo-name-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+
+/* ---------- import ---------- */
+.imp .btn[hidden], .imp .set-bar[hidden], .imp-missing[hidden] { display: none; }
+.imp-list { max-height: 240px; overflow-y: auto; margin: 8px 0 0; padding-left: 20px; color: var(--text-2); overflow-wrap: anywhere; }

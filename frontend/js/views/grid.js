@@ -324,6 +324,10 @@ export function renderGrid(root, ctx) {
     fitShopName(shopName);
     updateTv();
   });
+  const unsubLibrary = ctx.subscribe("library", () => {
+    loadCategories();
+    load();
+  });
   const onResize = () => fitShopName(shopName);
   window.addEventListener("resize", onResize);
 
@@ -342,5 +346,6 @@ export function renderGrid(root, ctx) {
     clearTimeout(debounceTimer);
     unsubTv();
     unsubState();
+    unsubLibrary();
   };
 }
