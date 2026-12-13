@@ -26,7 +26,8 @@ def stick(tmp_path):
     root = tmp_path / "usb"
     mount = root / "STICK"
     (mount / "bilder").mkdir(parents=True)
-    (mount / "bilder" / "logo.png").write_bytes(png_bytes())
+    (mount / "bilder" / "deeper.png").write_bytes(png_bytes())
+    (mount / "logo.png").write_bytes(png_bytes())
     (mount / "logo.svg").write_text("<svg/>")
     (mount / "._logo.png").write_bytes(b"junk")
     return root, mount
@@ -68,7 +69,7 @@ def test_save_logo_refuses_other_formats(tmp_path):
 
 def test_walk_files_skips_hidden_and_other_types(stick):
     _, mount = stick
-    assert [p.name for p in walk_files(mount, (".png",))] == ["logo.png"]
+    assert [p.name for p in walk_files(mount, (".png",))] == ["deeper.png", "logo.png"]
 
 
 def test_upload_logo_then_delete(make_client, cfg):
@@ -100,9 +101,10 @@ def test_logo_from_usb(make_client, stick):
     root, _ = stick
     with make_client() as c:
         plug(c, root)
-        assert c.get("/api/usb/images").json() == {"files": ["bilder/logo.png"]}
+        assert c.get("/api/usb/images").json() == {"files": ["logo.png"]}  # top folder only
         assert c.post("/api/logo", json={"usb_path": "../x.png"}).status_code == 404
-        assert c.post("/api/logo", json={"usb_path": "bilder/logo.png"}).status_code == 200
+        assert c.post("/api/logo", json={"usb_path": "bilder/deeper.png"}).status_code == 404
+        assert c.post("/api/logo", json={"usb_path": "logo.png"}).status_code == 200
         assert c.get("/api/state").json()["logo_version"]
 
 

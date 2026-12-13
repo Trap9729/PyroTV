@@ -70,7 +70,7 @@ export const sv = {
   "appearance.logo": "Logotyp",
   "appearance.logoNone": "Ingen logotyp. Fyrverkerisymbolen visas.",
   "appearance.fromUsb": "Från USB",
-  "appearance.usbEmpty": "Inga bilder hittades på USB-minnet.",
+  "appearance.usbEmpty": "Inga bilder hittades. Lägg logotypen direkt på USB-minnet, inte i en mapp.",
   "appearance.upload": "Ladda upp",
   "appearance.remove": "Ta bort",
   "appearance.showName": "Visa butiksnamnet bredvid logotypen",

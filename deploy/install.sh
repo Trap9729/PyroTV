@@ -748,9 +748,10 @@ main() {
     preflight "$@"
     if (( APP_ONLY )); then
         if (( DRY_RUN )) && ! id "$APP_USER" >/dev/null 2>&1; then
-            APP_UID="<uid>"
+            APP_UID="<uid>"; APP_GID="<gid>"
         else
             APP_UID="$(id -u "$APP_USER")" || die "user $APP_USER missing: run the full installer"
+            APP_GID="$(id -g "$APP_USER")"
         fi
         install_app
         setup_env_file

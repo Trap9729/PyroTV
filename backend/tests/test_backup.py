@@ -140,3 +140,12 @@ def test_bad_logo_changes_nothing(store, tmp_path, bad):
     assert store.get_setting("shop_name") == "Kvar"
     assert target.read_bytes() == before
     assert sorted(x.name for x in tmp_path.glob("*.part")) == []
+
+
+def test_usb_search_skips_the_overlay_copy_of_the_sd_card(tmp_path):
+    # With the overlay on, the SD card's own root is mounted at /media/root-ro.
+    for name in ("root-ro", "usb-sda1"):
+        (tmp_path / name / "opt").mkdir(parents=True)
+    mounts = {tmp_path / "root-ro", tmp_path / "usb-sda1"}
+    assert find_usb_mount(tmp_path, lambda p: p in mounts) == tmp_path / "usb-sda1"
+    assert find_usb_mount(tmp_path, lambda p: p == tmp_path / "root-ro") is None
