@@ -56,6 +56,7 @@ export default defineConfig({
     env: {
       PYROTV_FAKE_HW: "1",
       PYROTV_DATA_DIR: process.env.PYROTV_E2E_DATA!,
+      PYROTV_CATALOGUE: path.join(process.env.PYROTV_E2E_DATA!, "catalogue.json"),
       PYROTV_E2E_PORT: String(port),
     },
   },
