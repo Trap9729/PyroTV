@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from .branding import logo_version, save_logo
-from .catalogue import Catalogue, CatalogueError, _resolve_file, load_catalogue
+from .catalogue import Catalogue, CatalogueError, _resolve_file, load_catalogue, wanted_files
 from .config import Config
 from .customs import CustomService, DuplicateName, UnknownManufacturer, cleanup_custom_orphans
 from .events import EventBus
@@ -34,6 +34,7 @@ from .hotspot import (
     url_qr_svg,
 )
 from .library import Library
+from .media_import import Busy, ImportJob, ImportPlan, NotEnoughSpace, cleanup_parts, scan
 from .network import is_allowed_client
 from .outputs import OutputWatcher
 from .playback import PlaybackService
@@ -208,6 +209,52 @@ def _usb(request: Request) -> Path:
 
 
 # routers, one per concern
+
+
+def _import_router() -> APIRouter:
+    r = APIRouter()
+
+    def _scan(request: Request) -> ImportPlan:
+        cfg = request.app.state.cfg
+        mount = _usb(request)
+        try:
+            wanted = wanted_files(cfg.catalogue_path)
+        except CatalogueError:
+            raise HTTPException(422, "catalogue_error") from None
+        return scan(mount, wanted, cfg.media_videos, cfg.media_images)
+
+    @r.post("/api/import/scan")
+    def import_scan(request: Request) -> dict:
+        plan = _scan(request)
+        return {
+            "new": len(plan.items) - plan.updated,
+            "updated": plan.updated,
+            "present": plan.present,
+            "missing": plan.missing,
+            "bytes": sum(i.size for i in plan.items),
+        }
+
+    @r.post("/api/import/start")
+    def import_start(request: Request):
+        job = request.app.state.importer
+        try:
+            job.start(_scan(request))
+        except Busy:
+            raise HTTPException(409, "busy") from None
+        except NotEnoughSpace as e:
+            return JSONResponse({"detail": "disk_full", "missing_bytes": e.missing_bytes}, status_code=507)
+        return job.status()
+
+    @r.get("/api/import")
+    def import_status(request: Request) -> dict:
+        return request.app.state.importer.status()
+
+    @r.post("/api/import/cancel", status_code=204)
+    def import_cancel(request: Request) -> Response:
+        request.app.state.importer.cancel()
+        return Response(status_code=204)
+
+    return r
 
 
 class LogoBody(BaseModel):
@@ -660,6 +707,7 @@ def create_app(
         store = Store(cfg.db_path)
         tasks: list[asyncio.Task] = []
         customs: CustomService | None = None
+        importer: ImportJob | None = None
         try:
             catalogue_error: str | None = None
             try:
@@ -672,6 +720,18 @@ def create_app(
             if removed:
                 log.info("boot cleanup removed %d stale file(s)", removed)
             library = Library(cfg, catalogue, store)
+            cleanup_parts(cfg)
+
+            def reload_catalogue() -> None:
+                try:
+                    fresh = load_catalogue(cfg.catalogue_path, cfg.media_videos, cfg.media_images)
+                except CatalogueError as e:
+                    log.error("catalogue unavailable after import: %s", e)
+                    return
+                library.set_catalogue(fresh)
+                app.state.catalogue, app.state.catalogue_error = fresh, None
+
+            importer = ImportJob(cfg, reload_catalogue)
             uploads = UploadManager(cfg)
             proc = {}
             if custom_process is not None:
@@ -685,7 +745,7 @@ def create_app(
             s = app.state
             s.cfg, s.store, s.catalogue, s.catalogue_error = cfg, store, catalogue, catalogue_error
             s.library, s.bus, s.outputs, s.player, s.playback = library, bus, outputs, pl, playback
-            s.uploads, s.customs = uploads, customs
+            s.uploads, s.customs, s.importer = uploads, customs, importer
             runner = hotspot_run or ((lambda args: 0) if cfg.fake_hw else run_nmcli)
             hotspot = Hotspot(cfg, store, runner)
             s.hotspot = hotspot
@@ -708,6 +768,8 @@ def create_app(
                 if isinstance(res, Exception) and not isinstance(res, asyncio.CancelledError):
                     log.error("background task %s failed: %r", t.get_name(), res)
             try:
+                if importer is not None:
+                    await asyncio.to_thread(importer.close)
                 if customs is not None:
                     await asyncio.to_thread(customs.close)
                 store.flush_views()
@@ -724,6 +786,7 @@ def create_app(
     app.include_router(_custom_router())
     app.include_router(_ops_router())
     app.include_router(_branding_router())
+    app.include_router(_import_router())
     # Later tasks: include their routers here, before the static mount.
     if cfg.static_dir.is_dir():
         app.mount("/", StaticFiles(directory=cfg.static_dir, html=True), name="static")
