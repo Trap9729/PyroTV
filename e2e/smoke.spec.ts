@@ -110,8 +110,10 @@ test("kiosk smoke: wizard, grid, player, settings, TV mode", async ({ page }) =>
   await page.getByRole("button", { name: "Inställningar" }).click();
   for (const name of [
     "Butiksnamn",
+    "Utseende",
     "Tillverkare och fyrverkerier",
     "Egna fyrverkerier",
+    "Importera från USB",
     "Lagring",
     "Wi‑Fi",
     "Diagnostik",
@@ -120,6 +122,19 @@ test("kiosk smoke: wizard, grid, player, settings, TV mode", async ({ page }) =>
   ]) {
     await expect(page.getByRole("tab", { name })).toBeVisible();
   }
+  // appearance: a theme reaches the grid, resetting removes every override
+  const override = () => page.evaluate(() => document.documentElement.style.getPropertyValue("--bg"));
+  await page.getByRole("tab", { name: "Utseende" }).click();
+  await page.getByRole("button", { name: "Ljus", exact: true }).click();
+  await expect.poll(override).toBe("#f6f4ef");
+  await page.getByRole("button", { name: "Tillbaka" }).click();
+  await expect(page.locator(".grid-view")).toBeVisible();
+  expect(await override()).toBe("#f6f4ef");
+  await page.getByRole("button", { name: "Inställningar" }).click();
+  await page.getByRole("tab", { name: "Utseende" }).click();
+  await page.getByRole("button", { name: "Återställ till standard" }).click();
+  await expect.poll(override).toBe("");
+
   await page.getByRole("button", { name: "Tillbaka" }).click();
   await expect(page.locator(".grid-view")).toBeVisible();
 

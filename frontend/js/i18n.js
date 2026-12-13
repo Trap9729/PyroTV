@@ -114,7 +114,7 @@ export const sv = {
   "settings.diag.catalogue": "Katalogen",
   "settings.diag.catalogueOk": "Katalogen kunde läsas utan fel.",
 
-  "settings.backup.hint": "Sätt i ett USB-minne. Säkerhetskopian innehåller butiksnamn, valda tillverkare och fyrverkerier samt antal visningar. Filmer och bilder ingår inte.",
+  "settings.backup.hint": "Sätt i ett USB-minne. Säkerhetskopian innehåller butiksnamn, färger och logotyp, valda tillverkare och fyrverkerier samt antal visningar. Filmer och fyrverkeribilder ingår inte.",
   "settings.backup.export": "Spara till USB",
   "settings.backup.import": "Läs in från USB",
   "settings.backup.exported": "Säkerhetskopian är sparad på USB-minnet.",

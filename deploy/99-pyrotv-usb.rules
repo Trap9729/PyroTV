@@ -1,12 +1,12 @@
-# PyroTV: mount USB sticks for Settings > export/import backup.
+# PyroTV: mount USB sticks for backups, media import and the shop logo.
 #
 # Raspberry Pi OS Lite has no desktop automounter, and the backend looks for
 # a mounted stick under /media (backup.find_usb_mount). A FAT/exFAT partition
 # on a USB device is mounted at /media/usb-<kernel name> (e.g. /media/usb-sda1),
 # owned by user pyrotv so the backend can write the backup file. systemd
 # unmounts it again when the stick is pulled (--collect, unit bound to the
-# device). The SD card (mmcblk*) never matches ID_BUS=usb. A stick only ever
-# carries a JSON backup: nosuid,nodev,noexec.
+# device). The SD card (mmcblk*) never matches ID_BUS=usb. The app only reads media and
+# reads/writes a JSON backup on it: nosuid,nodev,noexec.
 #
 # Installed to /etc/udev/rules.d/ by deploy/install.sh after replacing
 # @PYROTV_UID@ / @PYROTV_GID@ (vfat/exfat only accept numeric ids).

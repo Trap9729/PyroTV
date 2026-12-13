@@ -24,7 +24,7 @@ default) for managing the shop's PyroTV from a phone.
 | `offline.html` | `/opt/pyrotv/deploy/` | Static page Chromium shows if the backend is not up after ~90 s; retries every 5 s |
 | `hotspot-setup.sh` | `/opt/pyrotv/deploy/` | NetworkManager profile `pyrotv-hotspot` + `/data/hotspot.json` |
 | `00-pyrotv-nm.rules` | `/etc/polkit-1/rules.d/` | Lets user `pyrotv` switch the hotspot with `nmcli` |
-| `99-pyrotv-usb.rules` | `/etc/udev/rules.d/` | Mounts FAT/exFAT USB sticks at `/media/usb-sdXN` for backup export/import |
+| `99-pyrotv-usb.rules` | `/etc/udev/rules.d/` | Mounts FAT/exFAT USB sticks at `/media/usb-sdXN` for backups, media import and the logo |
 | `overlay.sh` | `/opt/pyrotv/deploy/` | `status` / `enable` / `disable` the read-only root |
 | `touch-calibrate.py` | `/opt/pyrotv/deploy/` | Tap-the-4-corners touchscreen calibration, saved to `/data/touch-calibration.conf` |
 | `update.sh` | run from the repo | `git pull`, reinstall app, restart (refuses while the overlay is on) |
@@ -249,6 +249,12 @@ piece (same spelling, case, spaces and Swedish letters):
 `rsync --delete`, so a catalogue edited only on the Pi is overwritten by the
 next install or update.
 
+The easiest way is **Settings > Importera från USB** (also offered in the setup
+wizard): put the films and images anywhere on a FAT32 or exFAT stick, named as
+the catalogue names them. Only catalogue files are copied, files already on the
+device with the same size are skipped, and no restart is needed. The manual ways
+below still work.
+
 Copy them while the root is writable or not, it does not matter: `/data` is
 always writable. 40 GB takes a while; either
 
@@ -433,6 +439,8 @@ fix the files here where reality differs.
       to what is really needed.
 - [ ] **USB backup**: a FAT/exFAT stick mounts at `/media/usb-sda1` owned by
       `pyrotv`; export and import work; pulling the stick unmounts it.
+- [ ] **USB media import and logo**: import a real stick, pull it halfway and
+      import again; pick a logo from the stick.
 - [ ] **Service hardening** does not break anything (`ProtectSystem=full`,
       `PrivateTmp`, `NoNewPrivileges`): uploads, thumbnails (ffmpeg), mpv,
       pactl, nmcli all work from the service.

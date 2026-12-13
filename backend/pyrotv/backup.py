@@ -1,24 +1,27 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import sqlite3
 from pathlib import Path
 from typing import Callable
 
+from .branding import logo_version, save_logo
 from .store import Store
 
 BACKUP_NAME = "pyrotv-backup.json"
 BACKUP_VERSION = 1
 
 
-def export_backup(store: Store, dest_dir: Path) -> Path:
+def export_backup(store: Store, dest_dir: Path, logo: Path) -> Path:
     """Write the settings backup atomically: a partial file never has the final name."""
     final = Path(dest_dir) / BACKUP_NAME
     part = Path(dest_dir) / (BACKUP_NAME + ".part")
-    data = json.dumps(
-        {"version": BACKUP_VERSION, "state": store.export_state()}, ensure_ascii=False, indent=1
-    )
+    doc = {"version": BACKUP_VERSION, "state": store.export_state()}
+    if logo_version(logo) is not None:
+        doc["logo"] = base64.b64encode(Path(logo).read_bytes()).decode("ascii")
+    data = json.dumps(doc, ensure_ascii=False, indent=1)
     try:
         with open(part, "w", encoding="utf-8") as f:
             f.write(data)
@@ -34,7 +37,23 @@ def export_backup(store: Store, dest_dir: Path) -> Path:
     return final
 
 
-def import_backup(store: Store, path: Path) -> None:
+def _stage_logo(encoded: object, logo: Path) -> Path:
+    """Decode and validate a backup's logo next to the real one, without touching it."""
+    if not isinstance(encoded, str):
+        raise ValueError("backup logo has the wrong shape")
+    logo.parent.mkdir(parents=True, exist_ok=True)
+    raw = logo.with_name(logo.name + ".raw.part")
+    staged = logo.with_name(logo.name + ".new.part")
+    try:
+        raw.write_bytes(base64.b64decode(encoded, validate=True))
+        save_logo(raw, staged)
+    finally:
+        raw.unlink(missing_ok=True)
+    return staged
+
+
+def import_backup(store: Store, path: Path, logo: Path) -> None:
+    """Replace settings and logo with the backup's; a backup without a logo removes it."""
     try:
         doc = json.loads(Path(path).read_text(encoding="utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as e:
@@ -52,10 +71,20 @@ def import_backup(store: Store, path: Path) -> None:
     ):
         if key in state and not isinstance(state[key], kind):
             raise ValueError(f"backup field {key!r} has the wrong shape")
+    logo = Path(logo)
+    staged = _stage_logo(doc["logo"], logo) if "logo" in doc else None
     try:
-        store.import_state(state)
-    except (TypeError, AttributeError, ValueError, RecursionError, sqlite3.Error) as e:
-        raise ValueError(f"backup content invalid: {e}") from None
+        try:
+            store.import_state(state)
+        except (TypeError, AttributeError, ValueError, RecursionError, sqlite3.Error) as e:
+            raise ValueError(f"backup content invalid: {e}") from None
+        if staged is None:
+            logo.unlink(missing_ok=True)
+        else:
+            os.replace(staged, logo)
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
 
 
 def find_usb_mount(

@@ -660,7 +660,7 @@ def _ops_router() -> APIRouter:
     def backup_export(request: Request) -> dict:
         mount = _usb(request)
         try:
-            path = export_backup(request.app.state.store, mount)
+            path = export_backup(request.app.state.store, mount, request.app.state.cfg.logo_file)
         except OSError:
             log.exception("backup export failed")
             raise HTTPException(409, "no_usb") from None
@@ -673,9 +673,10 @@ def _ops_router() -> APIRouter:
         if not path.is_file():
             raise HTTPException(404, "no_backup")
         try:
-            import_backup(request.app.state.store, path)
+            import_backup(request.app.state.store, path, request.app.state.cfg.logo_file)
         except (ValueError, OSError):
             raise HTTPException(422, "invalid_backup") from None
+        _publish_appearance(request)
         return {"imported": True}
 
     @r.get("/api/diagnostics")
