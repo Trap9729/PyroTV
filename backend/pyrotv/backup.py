@@ -87,13 +87,17 @@ def import_backup(store: Store, path: Path, logo: Path) -> None:
             staged.unlink(missing_ok=True)
 
 
+# overlayroot mounts the SD card's own filesystems here; they are not sticks.
+_OVERLAY_DIRS = {"root-ro", "root-rw"}
+
+
 def find_usb_mount(
     root: Path = Path("/media"), is_mount: Callable[[Path], bool] = os.path.ismount
 ) -> Path | None:
     """First real mount point at root/*/* (udisks layout) or root/*; None if none."""
     root = Path(root)
     try:
-        children = sorted(p for p in root.iterdir() if p.is_dir())
+        children = sorted(p for p in root.iterdir() if p.is_dir() and p.name not in _OVERLAY_DIRS)
     except OSError:
         return None
     for user_dir in children:
