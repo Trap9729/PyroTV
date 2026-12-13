@@ -18,7 +18,8 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
-from .catalogue import Catalogue, CatalogueError, load_catalogue
+from .branding import logo_version, save_logo
+from .catalogue import Catalogue, CatalogueError, _resolve_file, load_catalogue
 from .config import Config
 from .customs import CustomService, DuplicateName, UnknownManufacturer, cleanup_custom_orphans
 from .events import EventBus
@@ -40,7 +41,8 @@ from .player import FakePlayer, MpvPlayer, Player
 from .storage import storage_usage
 from .store import Store
 from .thumbs import ensure_thumb
-from .uploads import DiskFull, IncompleteUpload, OffsetMismatch, UploadManager
+from .uploads import IMAGE_EXTS, DiskFull, IncompleteUpload, OffsetMismatch, UploadManager
+from .usb import walk_files
 
 log = logging.getLogger(__name__)
 
@@ -176,7 +178,7 @@ def _state_json(request: Request) -> dict:
         "theme_bg": s.store.get_setting("theme_bg", ""),
         "theme_accent": s.store.get_setting("theme_accent", ""),
         "show_shop_name": s.store.get_setting("show_shop_name") != "0",
-        "logo_version": None,
+        "logo_version": logo_version(s.cfg.logo_file),
     }
 
 
@@ -197,7 +199,74 @@ def _piece_or_404(request: Request, key: str):
     return piece
 
 
+def _usb(request: Request) -> Path:
+    s = request.app.state
+    mount = find_usb_mount(s.usb_root, s.usb_is_mount)
+    if mount is None:
+        raise HTTPException(409, "no_usb")
+    return mount
+
+
 # routers, one per concern
+
+
+class LogoBody(BaseModel):
+    upload_id: str | None = Field(default=None, max_length=64)
+    usb_path: str | None = Field(default=None, max_length=1024)
+
+
+def _branding_router() -> APIRouter:
+    r = APIRouter()
+
+    @r.get("/api/usb/images")
+    def usb_images(request: Request) -> dict:
+        mount = _usb(request)
+        return {"files": [p.relative_to(mount).as_posix() for p in walk_files(mount, IMAGE_EXTS)]}
+
+    @r.get("/api/logo")
+    def get_logo(request: Request) -> FileResponse:
+        path = request.app.state.cfg.logo_file
+        if logo_version(path) is None:
+            raise HTTPException(404, "no logo")
+        return FileResponse(path, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+    def _store(request: Request, src: Path) -> None:
+        try:
+            save_logo(src, request.app.state.cfg.logo_file)
+        except ValueError:
+            raise HTTPException(422, "invalid_image") from None
+
+    @r.post("/api/logo")
+    def set_logo(body: LogoBody, request: Request) -> dict:
+        if (body.upload_id is None) == (body.usb_path is None):
+            raise HTTPException(422, "give upload_id or usb_path")
+        if body.usb_path is not None:
+            src = _resolve_file(_usb(request), body.usb_path, IMAGE_EXTS)
+            if src is None:
+                raise HTTPException(404, "unknown file")
+            _store(request, src)
+        else:
+            uploads = request.app.state.uploads
+            try:
+                src = uploads.finish(body.upload_id)
+            except KeyError:
+                raise HTTPException(404, "unknown upload") from None
+            except IncompleteUpload:
+                raise HTTPException(409, "upload is incomplete") from None
+            try:
+                _store(request, src)
+            finally:
+                uploads.discard(body.upload_id)
+        _publish_appearance(request)
+        return _state_json(request)
+
+    @r.delete("/api/logo", status_code=204)
+    def delete_logo(request: Request) -> Response:
+        request.app.state.cfg.logo_file.unlink(missing_ok=True)
+        _publish_appearance(request)
+        return Response(status_code=204)
+
+    return r
 
 
 def _state_router() -> APIRouter:
@@ -540,13 +609,6 @@ def _ops_router() -> APIRouter:
             h.down()
         return _hotspot_json(h, request.app.state.store)
 
-    def _usb(request: Request) -> Path:
-        s = request.app.state
-        mount = find_usb_mount(s.usb_root, s.usb_is_mount)
-        if mount is None:
-            raise HTTPException(409, "no_usb")
-        return mount
-
     @r.post("/api/backup/export")
     def backup_export(request: Request) -> dict:
         mount = _usb(request)
@@ -661,6 +723,7 @@ def create_app(
     app.include_router(_uploads_router())
     app.include_router(_custom_router())
     app.include_router(_ops_router())
+    app.include_router(_branding_router())
     # Later tasks: include their routers here, before the static mount.
     if cfg.static_dir.is_dir():
         app.mount("/", StaticFiles(directory=cfg.static_dir, html=True), name="static")
