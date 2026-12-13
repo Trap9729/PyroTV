@@ -326,7 +326,7 @@
 .set-stack { display: grid; gap: var(--gap); }
 .preset-row, .picker-swatches { display: flex; flex-wrap: wrap; gap: 10px; }
 .preset[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
-.preset-dot { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); }
+.preset-dot { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); background-origin: border-box; }
 .picker { gap: 10px; }
 .picker-head { display: flex; align-items: center; gap: 12px; }
 .picker-chip { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line-strong); }
