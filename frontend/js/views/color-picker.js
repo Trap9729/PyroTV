@@ -41,10 +41,21 @@ export function createColorPicker({ label, value, onChange }) {
   const hue = slider(t("appearance.hue"), 359);
   const sat = slider(t("appearance.saturation"), 100);
   const light = slider(t("appearance.lightness"), 100);
+  // A refresh from the server must not move a slider under the finger.
+  let dragging = false;
+  const release = () => (dragging = false);
   const current = () => hslToHex({ h: +hue.input.value, s: +sat.input.value, l: +light.input.value });
   for (const { input } of [hue, sat, light]) {
-    input.addEventListener("input", () => paint(current()));
-    input.addEventListener("change", () => onChange(current()));
+    input.addEventListener("input", () => {
+      dragging = true;
+      paint(current());
+    });
+    input.addEventListener("change", () => {
+      release();
+      onChange(current());
+    });
+    // "change" does not fire when the thumb ends where it started.
+    for (const type of ["pointerup", "pointercancel", "blur"]) input.addEventListener(type, release);
   }
 
   function paint(color) {
@@ -52,6 +63,7 @@ export function createColorPicker({ label, value, onChange }) {
     code.textContent = color;
   }
   function set(color) {
+    if (dragging) return;
     const { h, s, l } = hexToHsl(color);
     hue.input.value = String(h);
     sat.input.value = String(s);

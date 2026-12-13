@@ -6,6 +6,7 @@ import { isKioskHost } from "../keyboard-logic.js";
 import { showToast } from "../toast.js";
 import { DEFAULT_ACCENT, DEFAULT_BG, PRESETS, deriveTheme } from "../theme.js";
 import { uploadFile } from "../uploader.js";
+import { createColorDraft } from "./appearance-logic.js";
 import { createColorPicker } from "./color-picker.js";
 
 function button(cls, text, onClick) {
@@ -18,10 +19,7 @@ function button(cls, text, onClick) {
 export function createAppearancePanel(ctx) {
   let alive = true;
   const node = el("div", "set-stack");
-  const colors = () => ({
-    bg: ctx.state?.theme_bg || DEFAULT_BG,
-    accent: ctx.state?.theme_accent || DEFAULT_ACCENT,
-  });
+  const draft = createColorDraft(() => ({ bg: ctx.state?.theme_bg, accent: ctx.state?.theme_accent }));
 
   // Saves run one after another so the last tap wins.
   let queue = Promise.resolve();
@@ -38,9 +36,15 @@ export function createAppearancePanel(ctx) {
     return queue;
   };
   // The default pair is stored as "" so the built-in look stays untouched.
-  const saveColors = (bg, accent) => {
+  const saveColors = (patch) => {
+    const { bg, accent } = draft.change(patch);
     const isDefault = bg === DEFAULT_BG && accent === DEFAULT_ACCENT;
-    run(() => putSettings({ theme_bg: isDefault ? "" : bg, theme_accent: isDefault ? "" : accent }));
+    run(() =>
+      putSettings({ theme_bg: isDefault ? "" : bg, theme_accent: isDefault ? "" : accent }),
+    ).then(() => {
+      draft.saved();
+      if (alive) paint();
+    });
   };
 
   // ----- colours -----
@@ -54,7 +58,7 @@ export function createAppearancePanel(ctx) {
   };
   const presets = el("div", "preset-row");
   const presetButtons = PRESETS.map((p) => {
-    const b = button("btn btn-ghost preset", "", () => saveColors(p.bg, p.accent));
+    const b = button("btn btn-ghost preset", "", () => saveColors({ bg: p.bg, accent: p.accent }));
     const dot = el("span", "preset-dot");
     dot.style.background = `linear-gradient(135deg, ${p.bg} 50%, ${p.accent} 50%)`;
     b.append(dot, document.createTextNode(names[p.id]));
@@ -63,17 +67,17 @@ export function createAppearancePanel(ctx) {
   });
   const bgPicker = createColorPicker({
     label: t("appearance.background"),
-    value: colors().bg,
-    onChange: (c) => saveColors(c, colors().accent),
+    value: draft.current().bg,
+    onChange: (c) => saveColors({ bg: c }),
   });
   const accentPicker = createColorPicker({
     label: t("appearance.accent"),
-    value: colors().accent,
-    onChange: (c) => saveColors(colors().bg, c),
+    value: draft.current().accent,
+    onChange: (c) => saveColors({ accent: c }),
   });
   const adjusted = el("p", "set-status set-left warn", "");
   adjusted.setAttribute("role", "status");
-  const reset = button("set-link", t("appearance.reset"), () => saveColors(DEFAULT_BG, DEFAULT_ACCENT));
+  const reset = button("set-link", t("appearance.reset"), () => saveColors({ bg: DEFAULT_BG, accent: DEFAULT_ACCENT }));
   themeCard.append(
     el("span", "set-label", t("appearance.theme")),
     presets, bgPicker.node, accentPicker.node, adjusted, reset,
@@ -143,7 +147,7 @@ export function createAppearancePanel(ctx) {
   node.append(themeCard, logoCard);
 
   function paint() {
-    const { bg, accent } = colors();
+    const { bg, accent } = draft.current();
     for (const { b, p } of presetButtons) b.setAttribute("aria-pressed", String(p.bg === bg && p.accent === accent));
     bgPicker.set(bg);
     accentPicker.set(accent);

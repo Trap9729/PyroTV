@@ -19,6 +19,7 @@
   --accent-grad: linear-gradient(135deg, #ffc65c 0%, #ff8a3d 55%, #ff5e3a 100%);
   --accent-ink: #1d0f02;
   --accent-rgb: 255, 173, 66;
+  --accent-text: var(--accent);
   --glow-rgb: 255, 122, 61;
   --focus: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent);
 

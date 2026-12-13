@@ -63,7 +63,7 @@
 .set-status:empty { display: none; }
 .set-status.error { color: var(--danger); }
 .set-status.ok { color: var(--ok); }
-.set-status.warn { color: var(--accent); }
+.set-status.warn { color: var(--accent-text); }
 .set-status.busy { color: var(--text); font-weight: 650; }
 .set-ok { margin: 0; color: var(--ok); font-size: 1.05rem; }
 
@@ -116,7 +116,7 @@
 .set-actions { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; }
 .set-small { min-height: 52px; padding: 0 20px; font-size: 1rem; }
 .set-wide { width: 100%; min-height: 64px; font-size: 1.15rem; }
-.set-link { min-height: 48px; padding: 0 12px; color: var(--accent); font-weight: 650; border-radius: 999px; }
+.set-link { min-height: 48px; padding: 0 12px; color: var(--accent-text); font-weight: 650; border-radius: 999px; }
 .set-link[hidden] { display: none; }
 .btn-danger { background: #c6422c; color: #fff; }
 .btn-danger-ghost { color: var(--danger-soft); }
@@ -218,7 +218,7 @@
 .set-prog { display: grid; gap: 6px; }
 .set-prog[hidden] { display: none; }
 .set-prog-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 650; color: var(--text-2); }
-.set-prog-pct { font-variant-numeric: tabular-nums; color: var(--accent); }
+.set-prog-pct { font-variant-numeric: tabular-nums; color: var(--accent-text); }
 
 .set-bar { height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; position: relative; }
 .set-bar[hidden] { display: none; }

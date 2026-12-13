@@ -13,13 +13,13 @@ export const PRESETS = [
 
 const VAR_NAMES = [
   "--bg", "--bg-deep", "--surface", "--surface-2", "--surface-3", "--line", "--line-strong",
-  "--text", "--text-2", "--text-3", "--accent", "--accent-2", "--accent-grad", "--accent-ink", "--accent-rgb",
+  "--text", "--text-2", "--text-3", "--accent", "--accent-2", "--accent-grad", "--accent-ink", "--accent-rgb", "--accent-text",
   "--glow-rgb", "--sky", "--thumb-hi", "--thumb-mid", "--thumb-lo", "--kbd-bg",
   "--danger", "--danger-soft", "--ok", "--ok-soft", "--toast-bg", "--toast-ink",
 ];
 
 const HEX = /^#[0-9a-f]{6}$/i;
-const clean = (v, fallback) => (typeof v === "string" && HEX.test(v) ? v.toLowerCase() : fallback);
+export const cleanColor = (v, fallback) => (typeof v === "string" && HEX.test(v) ? v.toLowerCase() : fallback);
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const hex = (parts) => "#" + parts.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
 const mix = (a, b, f) => {
@@ -67,8 +67,8 @@ function visibleAccent(accent, bg, dark) {
 }
 
 export function deriveTheme(bgInput, accentInput) {
-  const bg = clean(bgInput, DEFAULT_BG);
-  const wanted = clean(accentInput, DEFAULT_ACCENT);
+  const bg = cleanColor(bgInput, DEFAULT_BG);
+  const wanted = cleanColor(accentInput, DEFAULT_ACCENT);
   const dark = contrast("#ffffff", bg) >= contrast("#000000", bg);
   if (bg === DEFAULT_BG && wanted === DEFAULT_ACCENT) return { vars: {}, adjusted: false, light: false };
 
@@ -88,6 +88,18 @@ export function deriveTheme(bgInput, accentInput) {
   };
   const accent2 = shade("#000000", 0.12);
   const lineRgb = rgb(text).join(", ");
+  const surface2 = mix(bg, toward, 0.1);
+  const surface3 = mix(bg, toward, 0.16);
+  // Accent used as small text on a card needs more contrast than a button fill.
+  const accentText = () => {
+    for (let f = 0; f <= 1.001; f += 0.05) {
+      const c = mix(accent, text, f);
+      if (contrast(c, surface) >= 4.5 && contrast(c, surface2) >= 4.5) return c;
+    }
+    return text;
+  };
+  // Faded text is measured against whichever card shade it reads worst on.
+  const worstCard = contrast(text, surface) < contrast(text, surface3) ? surface : surface3;
   // Status colours keep their hue and move in lightness until readable on a card.
   const onCard = (color) => {
     for (let f = 0; f <= 1.001; f += 0.05) {
@@ -104,14 +116,15 @@ export function deriveTheme(bgInput, accentInput) {
       "--bg": bg,
       "--bg-deep": deep,
       "--surface": surface,
-      "--surface-2": mix(bg, toward, 0.1),
-      "--surface-3": mix(bg, toward, 0.16),
+      "--surface-2": surface2,
+      "--surface-3": surface3,
       "--line": `rgba(${lineRgb}, 0.12)`,
       "--line-strong": `rgba(${lineRgb}, 0.22)`,
       "--text": text,
-      "--text-2": faded(text, surface, 0.35, 3.5),
-      "--text-3": faded(text, surface, 0.55, 2.2),
+      "--text-2": faded(text, worstCard, 0.35, 3.5),
+      "--text-3": faded(text, worstCard, 0.55, 3),
       "--accent": accent,
+      "--accent-text": accentText(),
       "--accent-2": accent2,
       "--accent-grad": `linear-gradient(135deg, ${shade("#ffffff", 0.2)} 0%, ${accent} 55%, ${accent2} 100%)`,
       "--accent-ink": ink,

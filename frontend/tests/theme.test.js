@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { DEFAULT_ACCENT, DEFAULT_BG, PRESETS, applyTheme, contrast, deriveTheme, hexToHsl, hslToHex } from "../js/theme.js";
+import { DEFAULT_ACCENT, DEFAULT_BG, PRESETS, applyTheme, contrast, deriveTheme, hexToHsl, hslToHex, cleanColor } from "../js/theme.js";
 
 const SAMPLES = ["#000000", "#ffffff", "#808080", "#ff0000", "#0b0e1a"];
 
@@ -88,4 +88,25 @@ test("a themed page also sets the sky, thumbnail and status colours", () => {
       assert.ok(contrast(vars[name], vars["--surface"]) >= 4.5, name);
     }
   }
+});
+
+test("small text stays readable on every card shade", () => {
+  const samples = [...SAMPLES, "#3d2c2d", "#101425", "#f6f4ef", "#fff7e6"];
+  for (const bg of samples) {
+    for (const accent of samples) {
+      const { vars } = deriveTheme(bg, accent);
+      if (!Object.keys(vars).length) continue;
+      const at = `bg ${bg} accent ${accent}`;
+      for (const card of ["--surface", "--surface-2"]) {
+        assert.ok(contrast(vars["--accent-text"], vars[card]) >= 4.5, `accent text on ${card} ${at}`);
+      }
+      assert.ok(contrast(vars["--text-2"], vars["--surface-3"]) >= 3, `text-2 ${at}`);
+      assert.ok(contrast(vars["--text-3"], vars["--surface"]) >= 3, `text-3 ${at}`);
+    }
+  }
+});
+
+test("cleanColor falls back for anything but #rrggbb", () => {
+  assert.equal(cleanColor("#ABCDEF", "#000000"), "#abcdef");
+  for (const bad of ["red; x", "", undefined, 3]) assert.equal(cleanColor(bad, "#000000"), "#000000");
 });
