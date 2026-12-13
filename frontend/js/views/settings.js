@@ -16,6 +16,7 @@ import { el, icon } from "../dom.js";
 import { t } from "../i18n.js";
 import { showToast } from "../toast.js";
 import { confirmDialog, dismissConfirm } from "./confirm.js";
+import { createAppearancePanel } from "./appearance.js";
 import { createCustomPanel } from "./custom-pieces.js";
 import { createHotspotCard } from "./hotspot-card.js";
 import { diffEnabled, groupByCategory, mergeEnabled, runLimited, SHOP_NAME_MAX } from "./wizard-logic.js";
@@ -169,6 +170,13 @@ export function renderSettings(root, ctx) {
         check();
       },
     };
+  });
+
+  // ===== appearance =====
+  addSection("appearance", t("settings.nav.appearance"), (node) => {
+    const panel = createAppearancePanel(ctx);
+    node.append(heading(t("settings.nav.appearance")), panel.node);
+    return { show: panel.show, cleanup: panel.cleanup };
   });
 
   // ===== 2. manufacturers + pieces =====

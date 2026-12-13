@@ -14,6 +14,8 @@ export const PRESETS = [
 const VAR_NAMES = [
   "--bg", "--bg-deep", "--surface", "--surface-2", "--surface-3", "--line", "--line-strong",
   "--text", "--text-2", "--text-3", "--accent", "--accent-2", "--accent-grad", "--accent-ink", "--accent-rgb",
+  "--glow-rgb", "--sky", "--thumb-hi", "--thumb-mid", "--thumb-lo", "--kbd-bg",
+  "--danger", "--danger-soft", "--ok", "--ok-soft", "--toast-bg", "--toast-ink",
 ];
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -86,6 +88,14 @@ export function deriveTheme(bgInput, accentInput) {
   };
   const accent2 = shade("#000000", 0.12);
   const lineRgb = rgb(text).join(", ");
+  // Status colours keep their hue and move in lightness until readable on a card.
+  const onCard = (color) => {
+    for (let f = 0; f <= 1.001; f += 0.05) {
+      const c = mix(color, text, f);
+      if (contrast(c, surface) >= 4.5) return c;
+    }
+    return text;
+  };
 
   return {
     adjusted: accent !== wanted,
@@ -106,6 +116,18 @@ export function deriveTheme(bgInput, accentInput) {
       "--accent-grad": `linear-gradient(135deg, ${shade("#ffffff", 0.2)} 0%, ${accent} 55%, ${accent2} 100%)`,
       "--accent-ink": ink,
       "--accent-rgb": rgb(accent).join(", "),
+      "--glow-rgb": rgb(accent).join(", "),
+      "--sky": surface,
+      "--thumb-hi": mix(bg, toward, 0.16),
+      "--thumb-mid": mix(bg, toward, 0.1),
+      "--thumb-lo": surface,
+      "--kbd-bg": surface,
+      "--toast-bg": mix(bg, toward, 0.1),
+      "--toast-ink": text,
+      "--danger": onCard(dark ? "#ff9b86" : "#b23015"),
+      "--danger-soft": onCard(dark ? "#ffb4a3" : "#a8321c"),
+      "--ok": onCard(dark ? "#8fe3a4" : "#1f7a3d"),
+      "--ok-soft": onCard(dark ? "#9ff0c4" : "#17683a"),
     },
   };
 }
@@ -119,4 +141,24 @@ export function applyTheme(rootEl, bg, accent) {
   rootEl.style.colorScheme = light ? "light" : "";
   const meta = rootEl.ownerDocument?.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = vars["--bg"] ?? DEFAULT_BG;
+}
+
+export function hexToHsl(color) {
+  const [r, g, b] = rgb(color).map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const l = max - d / 2;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: Math.round(h * 60), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+
+export function hslToHex({ h, s, l }) {
+  const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+  const channel = (n) => {
+    const k = (n + h / 30) % 12;
+    return 255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+  };
+  return hex([channel(0), channel(8), channel(4)]);
 }
