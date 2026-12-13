@@ -60,7 +60,7 @@ export function createAppearancePanel(ctx) {
   const presetButtons = PRESETS.map((p) => {
     const b = button("btn btn-ghost preset", "", () => saveColors({ bg: p.bg, accent: p.accent }));
     const dot = el("span", "preset-dot");
-    dot.style.background = `linear-gradient(135deg, ${p.bg} 50%, ${p.accent} 50%)`;
+    dot.style.backgroundImage = `linear-gradient(135deg, ${p.bg} 50%, ${p.accent} 50%)`;
     b.append(dot, document.createTextNode(names[p.id]));
     presets.append(b);
     return { b, p };

@@ -12,5 +12,5 @@
 # @PYROTV_UID@ / @PYROTV_GID@ (vfat/exfat only accept numeric ids).
 # UNVERIFIED on the Pi: plug a stick, check `findmnt /media/usb-sda1`.
 
-ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", ENV{ID_FS_TYPE}=="vfat", RUN{program}+="/usr/bin/systemd-mount --no-block --collect --options=uid=@PYROTV_UID@,gid=@PYROTV_GID@,umask=0022,flush,noatime,nosuid,nodev,noexec /dev/%k /media/usb-%k"
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", ENV{ID_FS_TYPE}=="vfat", RUN{program}+="/usr/bin/systemd-mount --no-block --collect --options=uid=@PYROTV_UID@,gid=@PYROTV_GID@,umask=0022,utf8,flush,noatime,nosuid,nodev,noexec /dev/%k /media/usb-%k"
 ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", ENV{ID_FS_TYPE}=="exfat", RUN{program}+="/usr/bin/systemd-mount --no-block --collect --options=uid=@PYROTV_UID@,gid=@PYROTV_GID@,umask=0022,noatime,nosuid,nodev,noexec /dev/%k /media/usb-%k"
