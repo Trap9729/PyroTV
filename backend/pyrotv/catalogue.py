@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
@@ -114,6 +115,27 @@ def _str(obj: object, field: str, ctx: str) -> str:
     if not isinstance(obj, dict) or not isinstance(obj.get(field), str) or not obj[field].strip():
         raise CatalogueError(f"{ctx}: missing or invalid '{field}'")
     return obj[field]
+
+
+@dataclass(frozen=True)
+class Wanted:
+    """A media file the catalogue expects; `filename` None means "named like the piece"."""
+
+    kind: str  # "video" | "image"
+    name: str
+    filename: str | None
+
+
+def wanted_files(catalogue_path: Path) -> list[Wanted]:
+    """Every film and image the catalogue refers to, present on the device or not."""
+    load_catalogue(catalogue_path, Path(os.devnull), Path(os.devnull))  # validates
+    raw = json.loads(Path(catalogue_path).read_text(encoding="utf-8"))
+    out: list[Wanted] = []
+    for m in raw["manufacturers"]:
+        for piece in m["pieces"]:
+            name = _nfc(piece["name"])
+            out.extend(Wanted(kind, name, piece.get(kind)) for kind in ("video", "image"))
+    return out
 
 
 def load_catalogue(catalogue_path: Path, videos_dir: Path, images_dir: Path) -> Catalogue:

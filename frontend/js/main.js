@@ -7,6 +7,7 @@ import { renderGrid } from "./views/grid.js";
 import { renderPlayer } from "./views/player.js";
 import { renderWizard } from "./views/wizard.js";
 import { renderSettings } from "./views/settings.js";
+import { applyTheme } from "./theme.js";
 
 const root = document.getElementById("app");
 
@@ -52,6 +53,7 @@ const ctx = {
   async refreshState() {
     const state = await getState();
     ctx.state = state;
+    applyTheme(document.documentElement, state.theme_bg, state.theme_accent);
     dispatch({ type: "state", state });
     return state;
   },
@@ -135,9 +137,11 @@ async function boot() {
     renderBootError();
     return;
   }
+  applyTheme(document.documentElement, ctx.state.theme_bg, ctx.state.theme_accent);
   if (!events) {
     events = openEvents((ev) => {
       if (ev?.type === "tv" && ctx.state) ctx.state.tv_connected = !!ev.connected;
+      if (ev?.type === "appearance") ctx.refreshState().catch(() => {});
       dispatch(ev);
     });
   }

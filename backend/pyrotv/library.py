@@ -72,6 +72,9 @@ class Library:
             self._custom_pieces = tuple(pieces)
             self._custom_mans = tuple(mans)
 
+    def set_catalogue(self, catalogue: Catalogue) -> None:
+        self._catalogue = catalogue
+
     def _snapshot(self) -> tuple[tuple[Piece, ...], tuple[Manufacturer, ...]]:
         with self._lock:
             return self._custom_pieces, self._custom_mans

@@ -1,4 +1,4 @@
-import { getCategories, getPieces, play, thumbUrl } from "../api.js";
+import { getCategories, getPieces, play, thumbUrl, logoUrl } from "../api.js";
 import { el, icon } from "../dom.js";
 import { t } from "../i18n.js";
 import { showToast } from "../toast.js";
@@ -56,9 +56,27 @@ export function renderGrid(root, ctx) {
 
   const top = el("header", "topbar");
   const brand = el("div", "brand");
-  brand.append(icon("i-burst", "brand-mark"));
   const shopName = el("h1", "shop-name", ctx.state?.shop_name || t("app.name"));
-  brand.append(shopName);
+  let mark = icon("i-burst", "brand-mark");
+  let shownLogo = null;
+  brand.append(mark, shopName);
+  // The shop's logo replaces the firework mark; the name can then be hidden.
+  function paintBrand() {
+    const version = ctx.state?.logo_version ?? null;
+    shopName.textContent = ctx.state?.shop_name || t("app.name");
+    shopName.hidden = !!version && ctx.state?.show_shop_name === false;
+    if (version === shownLogo) return;
+    shownLogo = version;
+    let next = icon("i-burst", "brand-mark");
+    if (version) {
+      next = el("img", "brand-logo");
+      next.alt = ctx.state?.shop_name || t("app.name");
+      next.addEventListener("load", () => fitShopName(shopName));
+      next.src = logoUrl(version);
+    }
+    mark.replaceWith(next);
+    mark = next;
+  }
 
   const search = el("label", "search");
   search.append(icon("i-search", "search-icon"));
@@ -302,14 +320,19 @@ export function renderGrid(root, ctx) {
 
   const unsubTv = ctx.subscribe("tv", updateTv);
   const unsubState = ctx.subscribe("state", () => {
-    shopName.textContent = ctx.state?.shop_name || t("app.name");
+    paintBrand();
     fitShopName(shopName);
     updateTv();
+  });
+  const unsubLibrary = ctx.subscribe("library", () => {
+    loadCategories();
+    load();
   });
   const onResize = () => fitShopName(shopName);
   window.addEventListener("resize", onResize);
 
   // ---- initial paint ----
+  paintBrand();
   updateTv();
   updateClear();
   renderChips();
@@ -323,5 +346,6 @@ export function renderGrid(root, ctx) {
     clearTimeout(debounceTimer);
     unsubTv();
     unsubState();
+    unsubLibrary();
   };
 }

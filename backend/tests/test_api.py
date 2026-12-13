@@ -42,6 +42,10 @@ def test_fresh_state(make_client):
             "shop_name": "",
             "setup_done": False,
             "tv_connected": False,
+            "theme_bg": "",
+            "theme_accent": "",
+            "show_shop_name": True,
+            "logo_version": None,
         }
 
 

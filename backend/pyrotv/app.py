@@ -12,12 +12,14 @@ from pathlib import Path
 from typing import Annotated, AsyncIterator, Callable, Literal
 from urllib.parse import quote
 
+import anyio
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
-from .catalogue import Catalogue, CatalogueError, load_catalogue
+from .branding import logo_version, save_logo
+from .catalogue import Catalogue, CatalogueError, _resolve_file, load_catalogue, wanted_files
 from .config import Config
 from .customs import CustomService, DuplicateName, UnknownManufacturer, cleanup_custom_orphans
 from .events import EventBus
@@ -32,6 +34,7 @@ from .hotspot import (
     url_qr_svg,
 )
 from .library import Library
+from .media_import import Busy, ImportJob, ImportPlan, NotEnoughSpace, cleanup_parts, scan
 from .network import is_allowed_client
 from .outputs import OutputWatcher
 from .playback import PlaybackService
@@ -39,7 +42,8 @@ from .player import FakePlayer, MpvPlayer, Player
 from .storage import storage_usage
 from .store import Store
 from .thumbs import ensure_thumb
-from .uploads import DiskFull, IncompleteUpload, OffsetMismatch, UploadManager
+from .uploads import IMAGE_EXTS, DiskFull, IncompleteUpload, OffsetMismatch, UploadManager
+from .usb import walk_files
 
 log = logging.getLogger(__name__)
 
@@ -119,10 +123,16 @@ async def _views_flush_loop(store: Store) -> None:
 # request bodies
 
 
+HexColor = Annotated[str, StringConstraints(pattern=r"^(#[0-9a-fA-F]{6})?$")]  # "" = default
+
+
 class SettingsBody(BaseModel):
     shop_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] | None = None
     enabled_manufacturers: list[str] | None = None
     hotspot_autooff_minutes: int | None = Field(default=None, ge=0, le=1440)
+    theme_bg: HexColor | None = None
+    theme_accent: HexColor | None = None
+    show_shop_name: bool | None = None
 
 
 class EnabledBody(BaseModel):
@@ -166,7 +176,16 @@ def _state_json(request: Request) -> dict:
         "shop_name": s.store.get_setting("shop_name", ""),
         "setup_done": s.store.get_setting("setup_done") == "1",
         "tv_connected": s.outputs.connected,
+        "theme_bg": s.store.get_setting("theme_bg", ""),
+        "theme_accent": s.store.get_setting("theme_accent", ""),
+        "show_shop_name": s.store.get_setting("show_shop_name") != "0",
+        "logo_version": logo_version(s.cfg.logo_file),
     }
+
+
+def _publish_appearance(request: Request) -> None:
+    """For sync routes: the bus may only be used on the event-loop thread."""
+    anyio.from_thread.run_sync(request.app.state.bus.publish, {"type": "appearance"})
 
 
 def _nfc_key(key: str) -> str:
@@ -181,7 +200,120 @@ def _piece_or_404(request: Request, key: str):
     return piece
 
 
+def _usb(request: Request) -> Path:
+    s = request.app.state
+    mount = find_usb_mount(s.usb_root, s.usb_is_mount)
+    if mount is None:
+        raise HTTPException(409, "no_usb")
+    return mount
+
+
 # routers, one per concern
+
+
+def _import_router() -> APIRouter:
+    r = APIRouter()
+
+    def _scan(request: Request) -> ImportPlan:
+        cfg = request.app.state.cfg
+        mount = _usb(request)
+        try:
+            wanted = wanted_files(cfg.catalogue_path)
+        except CatalogueError:
+            raise HTTPException(422, "catalogue_error") from None
+        return scan(mount, wanted, cfg.media_videos, cfg.media_images)
+
+    @r.post("/api/import/scan")
+    def import_scan(request: Request) -> dict:
+        plan = _scan(request)
+        return {
+            "new": len(plan.items) - plan.updated,
+            "updated": plan.updated,
+            "present": plan.present,
+            "missing": plan.missing,
+            "bytes": sum(i.size for i in plan.items),
+        }
+
+    @r.post("/api/import/start")
+    def import_start(request: Request):
+        job = request.app.state.importer
+        try:
+            job.start(_scan(request))
+        except Busy:
+            raise HTTPException(409, "busy") from None
+        except NotEnoughSpace as e:
+            return JSONResponse({"detail": "disk_full", "missing_bytes": e.missing_bytes}, status_code=507)
+        return job.status()
+
+    @r.get("/api/import")
+    def import_status(request: Request) -> dict:
+        return request.app.state.importer.status()
+
+    @r.post("/api/import/cancel", status_code=204)
+    def import_cancel(request: Request) -> Response:
+        request.app.state.importer.cancel()
+        return Response(status_code=204)
+
+    return r
+
+
+class LogoBody(BaseModel):
+    upload_id: str | None = Field(default=None, max_length=64)
+    usb_path: str | None = Field(default=None, max_length=1024)
+
+
+def _branding_router() -> APIRouter:
+    r = APIRouter()
+
+    @r.get("/api/usb/images")
+    def usb_images(request: Request) -> dict:
+        mount = _usb(request)
+        return {"files": [p.relative_to(mount).as_posix() for p in walk_files(mount, IMAGE_EXTS)]}
+
+    @r.get("/api/logo")
+    def get_logo(request: Request) -> FileResponse:
+        path = request.app.state.cfg.logo_file
+        if logo_version(path) is None:
+            raise HTTPException(404, "no logo")
+        return FileResponse(path, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+    def _store(request: Request, src: Path) -> None:
+        try:
+            save_logo(src, request.app.state.cfg.logo_file)
+        except ValueError:
+            raise HTTPException(422, "invalid_image") from None
+
+    @r.post("/api/logo")
+    def set_logo(body: LogoBody, request: Request) -> dict:
+        if (body.upload_id is None) == (body.usb_path is None):
+            raise HTTPException(422, "give upload_id or usb_path")
+        if body.usb_path is not None:
+            src = _resolve_file(_usb(request), body.usb_path, IMAGE_EXTS)
+            if src is None:
+                raise HTTPException(404, "unknown file")
+            _store(request, src)
+        else:
+            uploads = request.app.state.uploads
+            try:
+                src = uploads.finish(body.upload_id)
+            except KeyError:
+                raise HTTPException(404, "unknown upload") from None
+            except IncompleteUpload:
+                raise HTTPException(409, "upload is incomplete") from None
+            try:
+                _store(request, src)
+            finally:
+                uploads.discard(body.upload_id)
+        _publish_appearance(request)
+        return _state_json(request)
+
+    @r.delete("/api/logo", status_code=204)
+    def delete_logo(request: Request) -> Response:
+        request.app.state.cfg.logo_file.unlink(missing_ok=True)
+        _publish_appearance(request)
+        return Response(status_code=204)
+
+    return r
 
 
 def _state_router() -> APIRouter:
@@ -205,6 +337,16 @@ def _state_router() -> APIRouter:
             s.store.set_enabled_manufacturers(body.enabled_manufacturers)
         if body.hotspot_autooff_minutes is not None:
             s.store.set_setting("hotspot_autooff_minutes", str(body.hotspot_autooff_minutes))
+        appearance = {
+            "theme_bg": body.theme_bg,
+            "theme_accent": body.theme_accent,
+            "show_shop_name": None if body.show_shop_name is None else str(int(body.show_shop_name)),
+        }
+        changed = {k: v for k, v in appearance.items() if v is not None}
+        for key, value in changed.items():
+            s.store.set_setting(key, value)
+        if changed:
+            _publish_appearance(request)
         return _state_json(request)
 
     @r.post("/api/setup/complete")
@@ -514,18 +656,11 @@ def _ops_router() -> APIRouter:
             h.down()
         return _hotspot_json(h, request.app.state.store)
 
-    def _usb(request: Request) -> Path:
-        s = request.app.state
-        mount = find_usb_mount(s.usb_root, s.usb_is_mount)
-        if mount is None:
-            raise HTTPException(409, "no_usb")
-        return mount
-
     @r.post("/api/backup/export")
     def backup_export(request: Request) -> dict:
         mount = _usb(request)
         try:
-            path = export_backup(request.app.state.store, mount)
+            path = export_backup(request.app.state.store, mount, request.app.state.cfg.logo_file)
         except OSError:
             log.exception("backup export failed")
             raise HTTPException(409, "no_usb") from None
@@ -538,9 +673,10 @@ def _ops_router() -> APIRouter:
         if not path.is_file():
             raise HTTPException(404, "no_backup")
         try:
-            import_backup(request.app.state.store, path)
+            import_backup(request.app.state.store, path, request.app.state.cfg.logo_file)
         except (ValueError, OSError):
             raise HTTPException(422, "invalid_backup") from None
+        _publish_appearance(request)
         return {"imported": True}
 
     @r.get("/api/diagnostics")
@@ -572,6 +708,7 @@ def create_app(
         store = Store(cfg.db_path)
         tasks: list[asyncio.Task] = []
         customs: CustomService | None = None
+        importer: ImportJob | None = None
         try:
             catalogue_error: str | None = None
             try:
@@ -584,6 +721,20 @@ def create_app(
             if removed:
                 log.info("boot cleanup removed %d stale file(s)", removed)
             library = Library(cfg, catalogue, store)
+            cleanup_parts(cfg)
+            loop = asyncio.get_running_loop()
+
+            def reload_catalogue() -> None:
+                try:
+                    fresh = load_catalogue(cfg.catalogue_path, cfg.media_videos, cfg.media_images)
+                except CatalogueError as e:
+                    log.error("catalogue unavailable after import: %s", e)
+                    return
+                library.set_catalogue(fresh)
+                app.state.catalogue, app.state.catalogue_error = fresh, None
+                loop.call_soon_threadsafe(app.state.bus.publish, {"type": "library"})
+
+            importer = ImportJob(cfg, reload_catalogue)
             uploads = UploadManager(cfg)
             proc = {}
             if custom_process is not None:
@@ -597,7 +748,7 @@ def create_app(
             s = app.state
             s.cfg, s.store, s.catalogue, s.catalogue_error = cfg, store, catalogue, catalogue_error
             s.library, s.bus, s.outputs, s.player, s.playback = library, bus, outputs, pl, playback
-            s.uploads, s.customs = uploads, customs
+            s.uploads, s.customs, s.importer = uploads, customs, importer
             runner = hotspot_run or ((lambda args: 0) if cfg.fake_hw else run_nmcli)
             hotspot = Hotspot(cfg, store, runner)
             s.hotspot = hotspot
@@ -620,6 +771,8 @@ def create_app(
                 if isinstance(res, Exception) and not isinstance(res, asyncio.CancelledError):
                     log.error("background task %s failed: %r", t.get_name(), res)
             try:
+                if importer is not None:
+                    await asyncio.to_thread(importer.close)
                 if customs is not None:
                     await asyncio.to_thread(customs.close)
                 store.flush_views()
@@ -635,6 +788,8 @@ def create_app(
     app.include_router(_uploads_router())
     app.include_router(_custom_router())
     app.include_router(_ops_router())
+    app.include_router(_branding_router())
+    app.include_router(_import_router())
     # Later tasks: include their routers here, before the static mount.
     if cfg.static_dir.is_dir():
         app.mount("/", StaticFiles(directory=cfg.static_dir, html=True), name="static")

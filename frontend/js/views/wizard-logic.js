@@ -54,6 +54,20 @@ export function mergeManufacturerList(localMfrs, serverMfrs) {
   return { mfrs, added, removed };
 }
 
+// Ticks after the server's piece lists changed (an import): known pieces keep
+// the user's choice, pieces that just appeared follow the server.
+export function mergeTicks(localMfrs, serverMfrs, ticks) {
+  const known = new Map(localMfrs.map((m) => [m.id, new Set(m.pieces.map((p) => p.key))]));
+  return new Map(
+    serverMfrs.map((m) => {
+      const seen = known.get(m.id);
+      const on = ticks.get(m.id);
+      const keep = (p) => (seen?.has(p.key) ? !!on?.has(p.key) : p.enabled);
+      return [m.id, new Set(m.pieces.filter(keep).map((p) => p.key))];
+    }),
+  );
+}
+
 export function canAdvance(step, state = {}) {
   if (step === "shop") {
     const n = String(state.shopName ?? "").trim().length;

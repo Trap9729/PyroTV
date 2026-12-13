@@ -93,6 +93,18 @@ export const updateCustom = (id, { name, category }) =>
   api("PATCH", `/api/custom/${enc(id)}`, { name, category });
 export const deleteCustom = (id) => api("DELETE", `/api/custom/${enc(id)}`);
 
+// branding
+export const getUsbImages = () => api("GET", "/api/usb/images");
+export const setLogo = (source) => api("POST", "/api/logo", source); // {upload_id} or {usb_path}
+export const deleteLogo = () => api("DELETE", "/api/logo");
+export const logoUrl = (version) => `/api/logo?v=${enc(version)}`;
+
+// USB import
+export const importScan = () => api("POST", "/api/import/scan");
+export const importStart = () => api("POST", "/api/import/start");
+export const getImport = () => api("GET", "/api/import");
+export const importCancel = () => api("POST", "/api/import/cancel");
+
 // operations
 export const getStorage = () => api("GET", "/api/storage");
 export const getHotspot = () => api("GET", "/api/hotspot");

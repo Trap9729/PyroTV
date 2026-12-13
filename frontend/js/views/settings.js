@@ -16,8 +16,10 @@ import { el, icon } from "../dom.js";
 import { t } from "../i18n.js";
 import { showToast } from "../toast.js";
 import { confirmDialog, dismissConfirm } from "./confirm.js";
+import { createAppearancePanel } from "./appearance.js";
 import { createCustomPanel } from "./custom-pieces.js";
 import { createHotspotCard } from "./hotspot-card.js";
+import { createImportPanel } from "./import-panel.js";
 import { diffEnabled, groupByCategory, mergeEnabled, runLimited, SHOP_NAME_MAX } from "./wizard-logic.js";
 import { formatBytes, storagePercent } from "./settings-logic.js";
 
@@ -169,6 +171,13 @@ export function renderSettings(root, ctx) {
         check();
       },
     };
+  });
+
+  // ===== appearance =====
+  addSection("appearance", t("settings.nav.appearance"), (node) => {
+    const panel = createAppearancePanel(ctx);
+    node.append(heading(t("settings.nav.appearance")), panel.node);
+    return { show: panel.show, cleanup: panel.cleanup };
   });
 
   // ===== 2. manufacturers + pieces =====
@@ -359,6 +368,13 @@ export function renderSettings(root, ctx) {
   addSection("custom", t("settings.nav.custom"), (node) => {
     const p = createCustomPanel(node, { onChanged: () => markStale("mfrs") });
     return { show: p.show, cleanup: p.cleanup };
+  });
+
+  // ===== import from USB =====
+  addSection("import", t("settings.nav.import"), (node) => {
+    const panel = createImportPanel({ onImported: () => markStale("mfrs") });
+    node.append(heading(t("settings.nav.import")), panel.node);
+    return { show: panel.show, cleanup: panel.cleanup };
   });
 
   // ===== 4. storage =====

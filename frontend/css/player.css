@@ -4,6 +4,8 @@
 /* ---------- local stage ---------- */
 
 .player-stage {
+  --text: #f5f1e8;
+  color: var(--text);
   position: fixed;
   inset: 0;
   background: #000;

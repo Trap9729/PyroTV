@@ -12,7 +12,7 @@ A kiosk appliance for a fireworks shop. Staff or customers tap a firework on a t
 ## Non-goals
 - No internet features, accounts, cloud sync or remote updates (for now).
 - No multi-language support yet.
-- No video downloading or fetching. Videos are placed on the SD card by the owner.
+- No video downloading or fetching. Videos are put on the device by the owner, by USB import or by copying.
 
 ## Anti-goals (failure even if it "works")
 - A corrupted SD card after a power cut.
@@ -81,7 +81,9 @@ Add `total_mem=1024` to `/boot/firmware/config.txt` and reboot; `free -m` should
 - Storage: used and free space against the 40GB budget.
 - Hotspot: on/off. Each time it is switched on the app generates a new 8-digit PIN, which is the Wi-Fi password, and shows it on screen with a QR code. The SSID is fixed per device, set at install.
 - There is no separate admin login. The hotspot PIN is the only protection, and the app only answers the touchscreen and clients on the hotspot network (never another network such as Ethernet).
-- Settings export and import to a USB stick.
+- Settings export and import to a USB stick (includes colours and logo).
+- Appearance: theme presets or a background and accent colour, and a shop logo shown at the top left.
+- Import from USB: copies the catalogue's films and images, skipping those already on the device.
 
 ### Phone web page
 - Reached at `http://pyrotv.upload` (hotspot DNS), `http://pyrotv.local` or the fixed IP `http://10.42.0.1` after joining the hotspot. The Wi-Fi card shows two QR codes: one joins the Wi-Fi, one opens the page (it carries the IP, which works even when a phone sends DNS over mobile data).

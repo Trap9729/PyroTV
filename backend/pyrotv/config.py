@@ -45,6 +45,14 @@ class Config:
         return self.data_dir / "cache" / "thumbs"
 
     @property
+    def branding_dir(self) -> Path:
+        return self.data_dir / "branding"
+
+    @property
+    def logo_file(self) -> Path:
+        return self.branding_dir / "logo.png"
+
+    @property
     def upload_tmp_dir(self) -> Path:
         return self.data_dir / "tmp" / "uploads"
 
@@ -65,6 +73,7 @@ class Config:
             self.custom_images,
             self.thumbs_dir,
             self.upload_tmp_dir,
+            self.branding_dir,
         ):
             d.mkdir(parents=True, exist_ok=True)
 
