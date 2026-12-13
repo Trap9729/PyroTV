@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Annotated, AsyncIterator, Callable, Literal
 from urllib.parse import quote
 
+import anyio
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -119,10 +120,16 @@ async def _views_flush_loop(store: Store) -> None:
 # request bodies
 
 
+HexColor = Annotated[str, StringConstraints(pattern=r"^(#[0-9a-fA-F]{6})?$")]  # "" = default
+
+
 class SettingsBody(BaseModel):
     shop_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] | None = None
     enabled_manufacturers: list[str] | None = None
     hotspot_autooff_minutes: int | None = Field(default=None, ge=0, le=1440)
+    theme_bg: HexColor | None = None
+    theme_accent: HexColor | None = None
+    show_shop_name: bool | None = None
 
 
 class EnabledBody(BaseModel):
@@ -166,7 +173,16 @@ def _state_json(request: Request) -> dict:
         "shop_name": s.store.get_setting("shop_name", ""),
         "setup_done": s.store.get_setting("setup_done") == "1",
         "tv_connected": s.outputs.connected,
+        "theme_bg": s.store.get_setting("theme_bg", ""),
+        "theme_accent": s.store.get_setting("theme_accent", ""),
+        "show_shop_name": s.store.get_setting("show_shop_name") != "0",
+        "logo_version": None,
     }
+
+
+def _publish_appearance(request: Request) -> None:
+    """For sync routes: the bus may only be used on the event-loop thread."""
+    anyio.from_thread.run_sync(request.app.state.bus.publish, {"type": "appearance"})
 
 
 def _nfc_key(key: str) -> str:
@@ -205,6 +221,16 @@ def _state_router() -> APIRouter:
             s.store.set_enabled_manufacturers(body.enabled_manufacturers)
         if body.hotspot_autooff_minutes is not None:
             s.store.set_setting("hotspot_autooff_minutes", str(body.hotspot_autooff_minutes))
+        appearance = {
+            "theme_bg": body.theme_bg,
+            "theme_accent": body.theme_accent,
+            "show_shop_name": None if body.show_shop_name is None else str(int(body.show_shop_name)),
+        }
+        changed = {k: v for k, v in appearance.items() if v is not None}
+        for key, value in changed.items():
+            s.store.set_setting(key, value)
+        if changed:
+            _publish_appearance(request)
         return _state_json(request)
 
     @r.post("/api/setup/complete")
