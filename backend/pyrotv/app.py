@@ -268,7 +268,8 @@ def _branding_router() -> APIRouter:
     @r.get("/api/usb/images")
     def usb_images(request: Request) -> dict:
         mount = _usb(request)
-        return {"files": [p.relative_to(mount).as_posix() for p in walk_files(mount, IMAGE_EXTS)]}
+        # Logos are picked from the top folder; the catalogue's images sit in subfolders.
+        return {"files": [p.name for p in walk_files(mount, IMAGE_EXTS, recursive=False)]}
 
     @r.get("/api/logo")
     def get_logo(request: Request) -> FileResponse:
@@ -288,7 +289,10 @@ def _branding_router() -> APIRouter:
         if (body.upload_id is None) == (body.usb_path is None):
             raise HTTPException(422, "give upload_id or usb_path")
         if body.usb_path is not None:
-            src = _resolve_file(_usb(request), body.usb_path, IMAGE_EXTS)
+            mount = _usb(request)
+            src = _resolve_file(mount, body.usb_path, IMAGE_EXTS)
+            if src is not None and src.parent.resolve() != mount.resolve():
+                src = None
             if src is None:
                 raise HTTPException(404, "unknown file")
             _store(request, src)
