@@ -172,14 +172,16 @@ Sources:
 
 1. Preflight: Linux, root, aarch64. Stops unless `VERSION_CODENAME` is
    `bookworm` (override: `--allow-other-os`). Also stops while the overlay is on.
-2. `apt-get install`: sway, Chromium (`chromium-browser` if the
+2. The data partition (see below): grow the root, create `/data`,
+   `/etc/fstab`, mount. This comes before the packages because the root
+   partition is still the size of the OS image until now.
+3. `apt-get install`: sway, Chromium (`chromium-browser` if the
    Pi repository offers it, else `chromium`), mpv, ffmpeg, PipeWire
    (`pipewire`, `pipewire-pulse`, `wireplumber`), `pulseaudio-utils`
    (`pactl`), NetworkManager + `dnsmasq-base`, `polkitd`, `avahi-daemon`,
    `python3-venv`, `rsync`, `parted`, `e2fsprogs`, dconf, fonts, `zram-tools`,
    `overlayroot` (not with `--dev`).
-3. User `pyrotv`, its groups, `loginctl enable-linger`.
-4. The data partition (see below), `/etc/fstab`, mount, data directories.
+4. User `pyrotv`, its groups, `loginctl enable-linger`, the data directories.
 5. The app: `backend/`, `frontend/`, `catalogue/`, `deploy/` to `/opt/pyrotv`,
    a venv at `/opt/pyrotv/venv`, `pip install /opt/pyrotv/backend` (runtime
    dependencies only, no `dev` extra).
