@@ -132,6 +132,13 @@ test("kiosk smoke: wizard, grid, player, settings, TV mode", async ({ page }) =>
   expect(await override()).toBe("#f6f4ef");
   await page.getByRole("button", { name: "Inställningar" }).click();
   await page.getByRole("tab", { name: "Utseende" }).click();
+  // saved as "Egen", it comes back after a reset
+  await page.getByRole("button", { name: "Spara nuvarande färger som Egen" }).click();
+  await expect(page.getByRole("button", { name: "Egen", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Återställ till standard" }).click();
+  await expect.poll(override).toBe("");
+  await page.getByRole("button", { name: "Egen", exact: true }).click();
+  await expect.poll(override).toBe("#f6f4ef");
   await page.getByRole("button", { name: "Återställ till standard" }).click();
   await expect.poll(override).toBe("");
 

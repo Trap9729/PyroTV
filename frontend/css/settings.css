@@ -118,6 +118,7 @@
 .set-wide { width: 100%; min-height: 64px; font-size: 1.15rem; }
 .set-link { min-height: 48px; padding: 0 12px; color: var(--accent-text); font-weight: 650; border-radius: 999px; }
 .set-link[hidden] { display: none; }
+.set-link:disabled { opacity: 0.5; }
 .btn-danger { background: #c6422c; color: #fff; }
 .btn-danger-ghost { color: var(--danger-soft); }
 .btn[hidden] { display: none; }
@@ -325,6 +326,7 @@
 /* ---------- appearance ---------- */
 .set-stack { display: grid; gap: var(--gap); }
 .preset-row, .picker-swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.preset[hidden] { display: none; }
 .preset[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
 .preset-dot { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); background-origin: border-box; }
 .picker { gap: 10px; }
@@ -342,5 +344,5 @@
 .logo-name-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
 /* ---------- import ---------- */
-.imp .btn[hidden], .imp .set-bar[hidden], .imp-missing[hidden] { display: none; }
+.imp .btn[hidden], .imp .set-bar[hidden], .imp-missing[hidden], .imp-changes[hidden] { display: none; }
 .imp-list { max-height: 240px; overflow-y: auto; margin: 8px 0 0; padding-left: 20px; color: var(--text-2); overflow-wrap: anywhere; }

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { createColorDraft } from "../js/views/appearance-logic.js";
+import { createColorDraft, customProfile } from "../js/views/appearance-logic.js";
 import { createColorPicker } from "../js/views/color-picker.js";
 
 test("a second change before the first is saved keeps both", () => {
@@ -52,4 +52,14 @@ test("a refresh does not move a slider that is being dragged", () => {
   } finally {
     delete globalThis.document;
   }
+});
+
+test("customProfile needs both colours to be valid", () => {
+  assert.deepEqual(customProfile({ custom_bg: "#081226", custom_accent: "#4FB4FF" }), {
+    bg: "#081226",
+    accent: "#4fb4ff",
+  });
+  assert.equal(customProfile({ custom_bg: "#081226", custom_accent: "" }), null);
+  assert.equal(customProfile({ custom_bg: "red", custom_accent: "#4fb4ff" }), null);
+  assert.equal(customProfile(undefined), null);
 });

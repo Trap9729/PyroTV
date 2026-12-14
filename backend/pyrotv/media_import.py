@@ -22,6 +22,7 @@ log = logging.getLogger(__name__)
 
 _CHUNK = 1024**2
 _GONE_ERRNOS = (errno.EIO, errno.ENODEV, errno.ENXIO, errno.ENOENT)
+_DATE_SLACK = 2.0  # FAT stores modified times in 2-second steps
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,8 @@ class Item:
     src: Path
     dest: Path
     size: int
+    mtime: float = 0.0
+    reason: str | None = None  # why it replaces a file: "newer", "older", "changed"; None = new
 
 
 @dataclass(frozen=True)
@@ -90,18 +93,24 @@ def scan(usb_root: Path, wanted: list[Wanted], videos_dir: Path, images_dir: Pat
                 missing.append(parts[-1] if parts else w.name + exts[0])
             continue
         try:
-            size = src.stat().st_size
+            found = src.stat()
         except OSError:
             continue
+        size = found.st_size
         existing = _resolve_file(directory, rel, exts)
-        if existing is not None and existing.stat().st_size == size:
-            present += 1
-            continue
+        reason = None
+        if existing is not None:
+            have = existing.stat()
+            age = found.st_mtime - have.st_mtime
+            reason = "newer" if age > _DATE_SLACK else "older" if age < -_DATE_SLACK else "changed"
+            if have.st_size == size and reason != "newer":
+                present += 1
+                continue
         dest = existing or directory.joinpath(*_safe_parts(rel))
         if dest in items:
             continue
         updated += existing is not None
-        items[dest] = Item(src, dest, size)
+        items[dest] = Item(src, dest, size, found.st_mtime, reason)
     return ImportPlan(list(items.values()), present, updated, missing)
 
 
@@ -225,6 +234,8 @@ class ImportJob:
                     raise _SourceError(f"{item.src} ended early")
                 out.flush()
                 os.fsync(out.fileno())
+            if item.mtime:  # keep the stick's date, so the next check sees no change
+                os.utime(part, (item.mtime, item.mtime))
             os.replace(part, item.dest)
             return True
         finally:

@@ -23,6 +23,14 @@ export function formatBytes(n) {
   return `${x.toFixed(1).replace(".", ",")} ${units[u]}`;
 }
 
+// One row in the import's "will be replaced" list. The date is the stick file's.
+export function changeLabel({ name, date, reason }) {
+  const day = new Date(date * 1000).toLocaleDateString("sv-SE");
+  if (reason === "newer") return t("import.newer", { name, date: day });
+  if (reason === "older") return t("import.older", { name, date: day });
+  return t("import.changed", { name, date: day });
+}
+
 export function storagePercent(used, budget) {
   if (!(budget > 0)) return 0;
   return Math.max(0, Math.min(100, (used / budget) * 100));

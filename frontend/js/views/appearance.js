@@ -6,8 +6,9 @@ import { isKioskHost } from "../keyboard-logic.js";
 import { showToast } from "../toast.js";
 import { DEFAULT_ACCENT, DEFAULT_BG, PRESETS, deriveTheme } from "../theme.js";
 import { uploadFile } from "../uploader.js";
-import { createColorDraft } from "./appearance-logic.js";
+import { createColorDraft, customProfile } from "./appearance-logic.js";
 import { createColorPicker } from "./color-picker.js";
+import { confirmDialog } from "./confirm.js";
 
 function button(cls, text, onClick) {
   const b = el("button", cls, text);
@@ -65,6 +66,26 @@ export function createAppearancePanel(ctx) {
     presets.append(b);
     return { b, p };
   });
+  // "Egen": one saved pair of colours, shown once something is saved.
+  const customDot = el("span", "preset-dot");
+  const customButton = button("btn btn-ghost preset", "", () => {
+    const saved = customProfile(ctx.state);
+    if (saved) saveColors(saved);
+  });
+  customButton.append(customDot, document.createTextNode(t("appearance.preset.custom")));
+  presets.append(customButton);
+  const saveCustom = button("set-link", t("appearance.saveCustom"), async () => {
+    const { bg, accent } = draft.current();
+    if (customProfile(ctx.state)) {
+      const ok = await confirmDialog({
+        title: t("appearance.saveCustomTitle"),
+        message: t("appearance.saveCustomMsg"),
+        okLabel: t("appearance.saveCustomOk"),
+      });
+      if (!ok || !alive) return;
+    }
+    run(() => putSettings({ custom_bg: bg, custom_accent: accent }));
+  });
   const bgPicker = createColorPicker({
     label: t("appearance.background"),
     value: draft.current().bg,
@@ -80,7 +101,7 @@ export function createAppearancePanel(ctx) {
   const reset = button("set-link", t("appearance.reset"), () => saveColors({ bg: DEFAULT_BG, accent: DEFAULT_ACCENT }));
   themeCard.append(
     el("span", "set-label", t("appearance.theme")),
-    presets, bgPicker.node, accentPicker.node, adjusted, reset,
+    presets, bgPicker.node, accentPicker.node, adjusted, saveCustom, reset,
   );
 
   // ----- logo -----
@@ -149,6 +170,12 @@ export function createAppearancePanel(ctx) {
   function paint() {
     const { bg, accent } = draft.current();
     for (const { b, p } of presetButtons) b.setAttribute("aria-pressed", String(p.bg === bg && p.accent === accent));
+    const saved = customProfile(ctx.state);
+    const isSaved = saved?.bg === bg && saved?.accent === accent;
+    customButton.hidden = !saved;
+    customButton.setAttribute("aria-pressed", String(isSaved));
+    if (saved) customDot.style.backgroundImage = `linear-gradient(135deg, ${saved.bg} 50%, ${saved.accent} 50%)`;
+    saveCustom.disabled = isSaved;
     bgPicker.set(bg);
     accentPicker.set(accent);
     adjusted.textContent = deriveTheme(bg, accent).adjusted ? t("appearance.adjusted") : "";

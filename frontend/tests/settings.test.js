@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   formatBytes,
+  changeLabel,
   storagePercent,
   AUTOOFF_OPTIONS,
   validateCustomForm,
@@ -100,4 +101,12 @@ test("jobFailureText always has a Swedish lead and appends the server message", 
   assert.ok(jobFailureText("ffprobe missing").startsWith(t("custom.jobFailed")));
   assert.ok(jobFailureText("ffprobe missing").includes("ffprobe missing"));
   assert.equal(jobFailureText(""), t("custom.jobFailed"));
+});
+
+test("changeLabel names the file, its date and which way it goes", () => {
+  const date = new Date(2026, 2, 1, 12).getTime() / 1000;
+  const label = (reason) => changeLabel({ name: "A.mp4", date, reason });
+  assert.equal(label("newer"), "A.mp4 – 2026-03-01, nyare");
+  assert.equal(label("older"), "A.mp4 – 2026-03-01, äldre än på enheten");
+  assert.equal(label("changed"), "A.mp4 – 2026-03-01");
 });
