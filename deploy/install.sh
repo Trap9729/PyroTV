@@ -765,9 +765,12 @@ main() {
         summary
         return 0
     fi
+    # Partition first: with first-boot expansion off, the root partition is still
+    # the size of the OS image, too small for the packages until it is grown.
+    # Needs only tools that Pi OS Lite already ships.
+    setup_data_partition
     install_packages
     create_user
-    setup_data_partition
     setup_data_dirs
     install_app
     setup_env_file
