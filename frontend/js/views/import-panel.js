@@ -3,7 +3,7 @@
 import { getImport, importCancel, importScan, importStart } from "../api.js";
 import { el } from "../dom.js";
 import { t } from "../i18n.js";
-import { formatBytes } from "./settings-logic.js";
+import { changeLabel, formatBytes } from "./settings-logic.js";
 
 const POLL_MS = 1000;
 
@@ -26,20 +26,24 @@ export function createImportPanel({ onImported, onRunning } = {}) {
   const missingHead = el("summary", "set-label");
   const missingList = el("ul", "imp-list");
   missing.append(missingHead, missingList);
+  const changes = el("details", "imp-changes");
+  const changesHead = el("summary", "set-label");
+  const changesList = el("ul", "imp-list");
+  changes.append(changesHead, changesList);
   const bar = el("div", "set-bar");
   const fill = el("div", "set-bar-fill");
   bar.append(fill);
   const check = button("btn btn-ghost set-wide", t("import.check"), () => scan());
   const go = button("btn btn-primary set-wide", t("import.start"), () => start());
   const cancel = button("btn btn-ghost set-wide", t("common.cancel"), () => importCancel().catch(() => {}));
-  node.append(el("p", "set-note", t("import.hint")), check, status, missing, bar, go, cancel);
+  node.append(el("p", "set-note", t("import.hint")), check, status, changes, missing, bar, go, cancel);
 
   const say = (text, kind = "") => {
     status.textContent = text;
     status.className = `set-status set-left ${kind}`;
   };
   function idleLayout() {
-    missing.hidden = bar.hidden = go.hidden = cancel.hidden = true;
+    changes.hidden = missing.hidden = bar.hidden = go.hidden = cancel.hidden = true;
     check.hidden = false;
     check.disabled = false;
   }
@@ -71,6 +75,10 @@ export function createImportPanel({ onImported, onRunning } = {}) {
       if (!alive) return;
       check.disabled = false;
       say(t("import.summary", { new: found.new, updated: found.updated, present: found.present }));
+      changes.hidden = !found.changes.length;
+      changes.open = true;
+      changesHead.textContent = t("import.changes", { n: found.changes.length });
+      changesList.replaceChildren(...found.changes.map((c) => el("li", "", changeLabel(c))));
       missing.hidden = !found.missing.length;
       missingHead.textContent = t("import.missing", { n: found.missing.length });
       missingList.replaceChildren(...found.missing.map((name) => el("li", "", name)));
@@ -97,7 +105,7 @@ export function createImportPanel({ onImported, onRunning } = {}) {
   }
 
   function showProgress(s) {
-    missing.hidden = go.hidden = check.hidden = true;
+    changes.hidden = missing.hidden = go.hidden = check.hidden = true;
     bar.hidden = cancel.hidden = false;
     fill.style.width = `${s.total_bytes ? Math.round((100 * s.done_bytes) / s.total_bytes) : 0}%`;
     say(t("import.progress", { done: s.done_files, total: s.total_files, size: formatBytes(s.done_bytes) }), "busy");

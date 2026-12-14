@@ -28,3 +28,10 @@ export function createColorDraft(readStored) {
     },
   };
 }
+
+// The saved "Egen" profile, or null until both of its colours are stored.
+export function customProfile(state) {
+  const bg = cleanColor(state?.custom_bg, null);
+  const accent = cleanColor(state?.custom_accent, null);
+  return bg && accent ? { bg, accent } : null;
+}

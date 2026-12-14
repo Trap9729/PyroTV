@@ -36,3 +36,17 @@ def test_publishes_appearance_event(make_client):
         while not q.empty():
             events.append(q.get_nowait())
         assert events == [{"type": "appearance"}]
+
+
+def test_custom_profile_is_stored_beside_the_theme(make_client):
+    with make_client() as c:
+        s = c.get("/api/state").json()
+        assert s["custom_bg"] == "" and s["custom_accent"] == ""
+        q = c.app_state.bus.subscribe()
+        body = {"custom_bg": "#081226", "custom_accent": "#4fb4ff"}
+        assert c.put("/api/settings", json=body).status_code == 200
+        s = c.get("/api/state").json()
+        assert (s["custom_bg"], s["custom_accent"]) == ("#081226", "#4fb4ff")
+        assert s["theme_bg"] == ""  # saving a profile does not apply it
+        assert q.get_nowait() == {"type": "appearance"}
+        assert c.put("/api/settings", json={"custom_bg": "red"}).status_code == 422

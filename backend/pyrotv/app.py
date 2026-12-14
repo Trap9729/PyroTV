@@ -133,6 +133,8 @@ class SettingsBody(BaseModel):
     theme_bg: HexColor | None = None
     theme_accent: HexColor | None = None
     show_shop_name: bool | None = None
+    custom_bg: HexColor | None = None
+    custom_accent: HexColor | None = None
 
 
 class EnabledBody(BaseModel):
@@ -178,6 +180,8 @@ def _state_json(request: Request) -> dict:
         "tv_connected": s.outputs.connected,
         "theme_bg": s.store.get_setting("theme_bg", ""),
         "theme_accent": s.store.get_setting("theme_accent", ""),
+        "custom_bg": s.store.get_setting("custom_bg", ""),
+        "custom_accent": s.store.get_setting("custom_accent", ""),
         "show_shop_name": s.store.get_setting("show_shop_name") != "0",
         "logo_version": logo_version(s.cfg.logo_file),
     }
@@ -232,6 +236,11 @@ def _import_router() -> APIRouter:
             "present": plan.present,
             "missing": plan.missing,
             "bytes": sum(i.size for i in plan.items),
+            "changes": [
+                {"name": i.dest.name, "date": i.mtime, "reason": i.reason}
+                for i in plan.items
+                if i.reason
+            ],
         }
 
     @r.post("/api/import/start")
@@ -344,6 +353,8 @@ def _state_router() -> APIRouter:
         appearance = {
             "theme_bg": body.theme_bg,
             "theme_accent": body.theme_accent,
+            "custom_bg": body.custom_bg,
+            "custom_accent": body.custom_accent,
             "show_shop_name": None if body.show_shop_name is None else str(int(body.show_shop_name)),
         }
         changed = {k: v for k, v in appearance.items() if v is not None}

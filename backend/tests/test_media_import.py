@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 import unicodedata
@@ -216,3 +217,57 @@ def test_finished_import_tells_open_screens(make_client, cfg, stick):
             time.sleep(0.01)
         c.get("/api/state")
         assert q.get_nowait() == {"type": "library"}
+
+
+def stamp(path, mtime):
+    os.utime(path, (mtime, mtime))
+    return path
+
+
+T = 1_700_000_000
+
+
+def test_same_size_newer_on_stick_is_updated(cfg, stick, cat):
+    wanted = cat({"name": "New"}, {"name": "Old"}, {"name": "Close"})
+    for name, offset in (("New", 60), ("Old", -60), ("Close", 2)):
+        stamp(put(cfg.media_videos / f"{name}.mp4", b"1" * 10), T)
+        stamp(put(stick / f"{name}.mp4", b"2" * 10), T + offset)
+    plan = run(cfg, stick, wanted)
+    assert dests(cfg, plan) == ["videos/New.mp4"]
+    assert plan.present == 2 and plan.updated == 1
+    assert plan.items[0].reason == "newer" and plan.items[0].mtime == T + 60
+
+
+def test_reason_for_a_different_size(cfg, stick, cat):
+    wanted = cat({"name": "Older"}, {"name": "Same"}, {"name": "Fresh"})
+    for name, offset in (("Older", -60), ("Same", 0)):
+        stamp(put(cfg.media_videos / f"{name}.mp4", b"1" * 10), T)
+        stamp(put(stick / f"{name}.mp4", b"2" * 11), T + offset)
+    put(stick / "Fresh.mp4")
+    plan = run(cfg, stick, wanted)
+    assert {i.dest.stem: i.reason for i in plan.items} == {
+        "Older": "older", "Same": "changed", "Fresh": None,
+    }
+
+
+def test_copy_keeps_the_stick_date_so_a_second_check_finds_nothing(cfg, stick, cat):
+    wanted = cat({"name": "A"})
+    stamp(put(stick / "A.mp4"), T)
+    job, _ = job_for(cfg)
+    job.start(run(cfg, stick, wanted))
+    assert finish(job)["state"] == "done"
+    assert (cfg.media_videos / "A.mp4").stat().st_mtime == T
+    again = run(cfg, stick, wanted)
+    assert again.items == [] and again.present == 1
+
+
+def test_scan_api_lists_what_will_be_replaced(make_client, cfg, stick):
+    name = next(cfg.media_videos.iterdir()).name
+    target = stamp(cfg.media_videos / name, T)
+    stamp(put(stick / name, b"z" * target.stat().st_size), T + 60)
+    with make_client() as c:
+        c.app_state.usb_root = stick.parent
+        c.app_state.usb_is_mount = lambda p: True
+        body = c.post("/api/import/scan").json()
+        assert body["changes"] == [{"name": name, "date": T + 60, "reason": "newer"}]
+        assert body["updated"] == 1 and body["new"] == 0
