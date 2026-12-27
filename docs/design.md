@@ -75,6 +75,11 @@ Add `total_mem=1024` to `/boot/firmware/config.txt` and reboot; `free -m` should
 - TV plug and unplug is detected automatically. Audio follows the active output.
 - Playing a video counts as a view once it has played a few seconds.
 
+### Autoplay ("Spela alla")
+- A button at the top right of the touchscreen grid plays every enabled film back to back in name order, looping until someone exits or picks a film. The next run carries on where the last one stopped.
+- Plays on the TV when one is connected (the grid stays usable), otherwise fullscreen with the film's name shown.
+- Autoplay does not count views.
+
 ### Settings (touchscreen and phone)
 - Re-run the wizard, change the shop name, and show or hide manufacturers and pieces.
 - Manage custom pieces: add, edit, delete. A custom piece goes under an existing manufacturer or under a new custom manufacturer. Custom manufacturers and pieces are kept with the catalogue data and behave like built-in ones (wizard, enable/disable, categories, sorting).

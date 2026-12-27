@@ -22,6 +22,7 @@ export const sv = {
   "grid.clearSearch": "Rensa sökningen",
   "grid.filters": "Filtrera efter kategori",
   "grid.tvConnected": "TV ansluten",
+  "grid.playAll": "Spela alla",
   "grid.empty": "Inga fyrverkerier ännu",
   "grid.emptyHint": "Öppna Inställningar för att välja tillverkare eller lägga till egna filmer.",
   "grid.noResults": "Inga träffar för ”{q}”",

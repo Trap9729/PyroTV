@@ -1,6 +1,7 @@
 import { getCategories, getPieces, play, thumbUrl, logoUrl } from "../api.js";
 import { el, icon } from "../dom.js";
 import { t } from "../i18n.js";
+import { isKioskHost } from "../keyboard-logic.js";
 import { showToast } from "../toast.js";
 
 const SEARCH_DEBOUNCE_MS = 200;
@@ -104,7 +105,13 @@ export function renderGrid(root, ctx) {
   gear.type = "button";
   gear.setAttribute("aria-label", t("common.settings"));
   gear.append(icon("i-gear"));
-  tools.append(tv, gear);
+  const playAll = el("button", "btn btn-ghost play-all");
+  playAll.type = "button";
+  playAll.append(icon("i-play"), el("span", "", t("grid.playAll")));
+  // Only on the touchscreen (a phone would stop the loop when it sleeps), and
+  // not while this grid is already sitting behind a running autoplay.
+  playAll.hidden = !isKioskHost(location.hostname, location.search) || location.hash === "#/autoplay";
+  tools.append(tv, playAll, gear);
 
   top.append(brand, search, tools);
 
@@ -312,6 +319,10 @@ export function renderGrid(root, ctx) {
   tiles.addEventListener("click", (e) => {
     const tile = e.target.closest(".tile");
     if (tile) onTileTap(tile);
+  });
+  playAll.addEventListener("click", () => {
+    memory.scrollTop = scroller.scrollTop;
+    ctx.navigate({ name: "autoplay" });
   });
   gear.addEventListener("click", () => {
     memory.scrollTop = scroller.scrollTop;

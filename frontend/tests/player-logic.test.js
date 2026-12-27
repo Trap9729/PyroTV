@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { eventIsForView, shouldLeaveOnStopped, tvViewDue } from "../js/views/player-logic.js";
+import { eventIsForView, nextPiece, shouldLeaveOnStopped, tvViewDue } from "../js/views/player-logic.js";
 
 test("stopped for another playback's key is ignored; a missing key is accepted", () => {
   assert.deepEqual(
@@ -60,4 +60,13 @@ test("a superseded view (different now-playing key) ignores stopped", () => {
 test("no now-playing means this view was already left: ignore", () => {
   assert.equal(shouldLeaveOnStopped({ viewKey: "a:b", nowPlayingKey: null, reason: "ended" }).leave, false);
   assert.equal(shouldLeaveOnStopped({ viewKey: "a:b", nowPlayingKey: undefined, reason: "ended" }).leave, false);
+});
+
+test("nextPiece walks the list, wraps, and restarts if the last film is gone", () => {
+  const list = [{ key: "a" }, { key: "b" }];
+  assert.equal(nextPiece(list, undefined).key, "a");
+  assert.equal(nextPiece(list, "a").key, "b");
+  assert.equal(nextPiece(list, "b").key, "a");
+  assert.equal(nextPiece(list, "gone").key, "a");
+  assert.equal(nextPiece([], "a"), null);
 });

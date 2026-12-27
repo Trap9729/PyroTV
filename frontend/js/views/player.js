@@ -67,7 +67,13 @@ export function renderPlayer(root, ctx, key) {
 
 // ---------------------------------------------------------------- local mode
 
-function renderLocalMode(root, np, leave) {
+// `onEnd` and `onError` default to leaving the player; autoplay moves on instead.
+export function renderLocalMode(root, np, leave, {
+  onEnd = () => leave(),
+  onError = () => leave(t("player.videoError")),
+  countView = true,
+  caption = false,
+} = {}) {
   const ac = new AbortController();
   const { signal } = ac;
   const on = (target, type, fn, opts) => target.addEventListener(type, fn, { ...opts, signal });
@@ -106,6 +112,8 @@ function renderLocalMode(root, np, leave) {
   bigPlay.hidden = true;
 
   stage.append(video, layer, fx, bar, bigPlay, exit);
+  // The control bar hides itself, so keep the film's name on screen.
+  if (caption) stage.append(el("div", "player-caption", np.title));
   root.append(stage);
 
   // ---- state ----
@@ -128,7 +136,7 @@ function renderLocalMode(root, np, leave) {
   function finish() {
     if (finished) return;
     finished = true;
-    leave();
+    onEnd();
   }
 
   // ---- control bar ----
@@ -305,7 +313,7 @@ function renderLocalMode(root, np, leave) {
     }
     lastTime = cur;
     // Local mode counts actual playing time, not the position (seeks are skipped).
-    if (!viewSent && played >= VIEW_AFTER_S) {
+    if (countView && !viewSent && played >= VIEW_AFTER_S) {
       viewSent = true;
       recordView(np.key).catch((err) => console.error("recordView failed", err));
     }
@@ -316,7 +324,7 @@ function renderLocalMode(root, np, leave) {
     if (finished) return;
     console.error("video error", video.error);
     finished = true;
-    leave(t("player.videoError"));
+    onError();
   });
 
   // ---- go ----
@@ -350,6 +358,16 @@ function renderLocalMode(root, np, leave) {
 
 function renderTvMode(root, ctx, np, leave) {
   const gridCleanup = renderGrid(root, ctx);
+  const popupCleanup = renderTvPopup(root, ctx, np, leave);
+  return () => {
+    popupCleanup();
+    gridCleanup?.();
+  };
+}
+
+// The controls for a film on the TV. With `onEnd`, a film that finishes (or loses
+// the TV) calls it instead of leaving; a stop from someone else still leaves.
+export function renderTvPopup(root, ctx, np, leave, { onEnd, countView = true } = {}) {
 
   const popup = el("aside", "tv-popup");
   popup.setAttribute("role", "dialog");
@@ -409,7 +427,7 @@ function renderTvMode(root, ctx, np, leave) {
 
   const unsubPlayer = ctx.subscribe("player", (ev) => {
     if (!eventIsForView(ev.key, np.key)) return; // a newer playback's progress
-    if (tvViewDue({ viewSent, state: ev.state, position: ev.position })) {
+    if (countView && tvViewDue({ viewSent, state: ev.state, position: ev.position })) {
       viewSent = true;
       recordView(np.key).catch((err) => console.error("recordView failed", err));
     }
@@ -430,13 +448,18 @@ function renderTvMode(root, ctx, np, leave) {
       reason: ev.reason,
       eventKey: ev.key,
     });
-    if (d.leave) leave(d.notice ?? undefined);
+    if (!d.leave) return;
+    if (onEnd && ev.reason !== "user") {
+      if (d.notice) showToast(d.notice);
+      onEnd();
+    } else {
+      leave(d.notice ?? undefined);
+    }
   });
 
   return () => {
     unsubPlayer();
     unsubStopped();
     popup.remove();
-    gridCleanup?.();
   };
 }
