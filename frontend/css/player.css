@@ -81,6 +81,23 @@
 .player-exit .icon { width: 36px; height: 36px; }
 .player-exit:active { filter: brightness(0.82); }
 
+.player-caption {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  max-width: calc(100% - 144px); /* clear of the exit button */
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: rgba(10, 12, 22, 0.72);
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
 /* ---------- control bar ---------- */
 
 .player-bar {

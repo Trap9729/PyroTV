@@ -23,3 +23,10 @@ export function shouldLeaveOnStopped({ viewKey, nowPlayingKey, reason, eventKey 
 export function tvViewDue({ viewSent, state, position }) {
   return !viewSent && state === "playing" && Number(position) >= VIEW_AFTER_S;
 }
+
+// Autoplay order: the film after `lastKey` in the list, wrapping around. Starts
+// from the top when there is no last film or it is no longer in the list.
+export function nextPiece(pieces, lastKey) {
+  if (!pieces.length) return null;
+  return pieces[(pieces.findIndex((p) => p.key === lastKey) + 1) % pieces.length];
+}

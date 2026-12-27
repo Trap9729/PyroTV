@@ -1,6 +1,7 @@
 // Pure hash routing helpers (no DOM, testable in Node).
 //   #/            -> {name: "grid"}
 //   #/play/<key>  -> {name: "play", key}
+//   #/autoplay    -> {name: "autoplay"}
 //   #/wizard      -> {name: "wizard"}
 //   #/settings    -> {name: "settings"}
 
@@ -10,6 +11,7 @@ export function parseRoute(hash) {
   const path = String(hash || "").replace(/^#/, "");
   if (path === "/wizard") return { name: "wizard" };
   if (path === "/settings") return { name: "settings" };
+  if (path === "/autoplay") return { name: "autoplay" };
   if (path.startsWith("/play/")) {
     const raw = path.slice("/play/".length);
     if (!raw) return { ...GRID };
@@ -30,6 +32,8 @@ export function buildRoute(route) {
       return "#/wizard";
     case "settings":
       return "#/settings";
+    case "autoplay":
+      return "#/autoplay";
     default:
       return "#/";
   }

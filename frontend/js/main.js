@@ -5,6 +5,7 @@ import { isKioskHost } from "./keyboard-logic.js";
 import { buildRoute, parseRoute } from "./router.js";
 import { renderGrid } from "./views/grid.js";
 import { renderPlayer } from "./views/player.js";
+import { renderAutoplay } from "./views/autoplay.js";
 import { renderWizard } from "./views/wizard.js";
 import { renderSettings } from "./views/settings.js";
 import { applyTheme } from "./theme.js";
@@ -80,6 +81,9 @@ function render() {
   switch (route.name) {
     case "play":
       result = renderPlayer(root, ctx, route.key);
+      break;
+    case "autoplay":
+      result = renderAutoplay(root, ctx);
       break;
     case "wizard":
       result = renderWizard(root, ctx);

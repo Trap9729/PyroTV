@@ -106,6 +106,21 @@ test("kiosk smoke: wizard, grid, player, settings, TV mode", async ({ page }) =>
   await expect(video(page)).toHaveCount(0);
   await expect(tile(page, KEPT)).toBeVisible();
 
+  // autoplay on the touchscreen: one film after another, no views counted
+  const caption = page.locator(".player-caption");
+  const playAll = page.getByRole("button", { name: "Spela alla" });
+  await playAll.click();
+  await expect(caption).toBeVisible();
+  const first = await caption.textContent();
+  await expect.poll(() => currentTime(page), { timeout: 20_000 }).toBeGreaterThan(0.5);
+  await video(page).evaluate((v: HTMLVideoElement) => (v.currentTime = v.duration - 0.5));
+  await expect(caption).not.toHaveText(first!, { timeout: 15_000 });
+  await expect.poll(() => currentTime(page), { timeout: 20_000 }).toBeGreaterThan(0.5);
+  await expect(video(page)).toHaveCount(1);
+  await page.getByRole("button", { name: "Avsluta filmen" }).click();
+  await expect(page.locator(".grid-view")).toBeVisible();
+  await expect(video(page)).toHaveCount(0);
+
   // 4. settings -------------------------------------------------------------
   await page.getByRole("button", { name: "Inställningar" }).click();
   for (const name of [
@@ -166,6 +181,29 @@ test("kiosk smoke: wizard, grid, player, settings, TV mode", async ({ page }) =>
   await expect(page).not.toHaveURL(/#\/play/);
   await expect(tile(page, KEPT)).toBeVisible();
   await expect(page.locator("video")).toHaveCount(0);
+
+  // autoplay on the TV: the next film takes over and the grid stays put
+  await playAll.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const onTv = await dialog.getAttribute("aria-label");
+  await expect(playAll).toBeHidden();
+  await page.locator(".grid-view").evaluate((el) => ((el as HTMLElement).dataset.kept = "yes"));
+  for (let i = 0; i < 6; i++) {
+    await page.request.post("/api/player/seek", { data: { delta: 10 } });
+  }
+  await expect(dialog).not.toHaveAttribute("aria-label", onTv!, { timeout: 15_000 });
+  await expect(page.locator(".grid-view")).toHaveAttribute("data-kept", "yes");
+
+  // picking a film ends autoplay: finishing that film returns to the grid
+  await tile(page, KEPT).click();
+  await expect(page).toHaveURL(/#\/play\//);
+  await expect(popup).toBeVisible();
+  for (let i = 0; i < 6; i++) {
+    await page.request.post("/api/player/seek", { data: { delta: 10 } });
+  }
+  await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
+  await expect(playAll).toBeVisible();
 
   unlinkSync(fakeTv);
   await expect.poll(() => tvConnected(page), { timeout: 15_000 }).toBe(false);

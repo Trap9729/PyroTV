@@ -41,3 +41,8 @@ test("buildRoute is the inverse of parseRoute", () => {
   const slash = { name: "play", key: "c-1:a/b?c#d" };
   assert.deepEqual(parseRoute(buildRoute(slash)), slash);
 });
+
+test("the autoplay route round-trips", () => {
+  assert.deepEqual(parseRoute("#/autoplay"), { name: "autoplay" });
+  assert.equal(buildRoute({ name: "autoplay" }), "#/autoplay");
+});

@@ -255,6 +255,9 @@ button:focus-visible, .search-input:focus-visible { box-shadow: var(--focus); }
 
 .top-tools { grid-area: tools; display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
 
+.play-all { padding: 0 22px 0 18px; white-space: nowrap; }
+.play-all[hidden] { display: none; }
+
 .tv-pill {
   display: none;
   align-items: center;
